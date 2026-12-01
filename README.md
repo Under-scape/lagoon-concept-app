@@ -37,9 +37,9 @@ Lagoon is a front-end and back-end application with **one single room** and real
 ```bash
 docker run -d \
   --name lagoon \
-  -p [port]:[port] \
-  -p [rtc-port]:[rtc-port]/udp \
-  -v ./config:[config path in container] \
+  -p 3030:3030 \
+  -p 4000:4000/udp \
+  -v ./config.yaml:/app/config.yaml \
   thedrewen/lagoon-concept
 ```
 
@@ -74,18 +74,32 @@ Then open `http://localhost:4200` in your browser.
 
 ## ⚙️ Configuration
 
-There is no sign-up page: **the host creates the accounts** in a config file, and users simply log in.
+There is no sign-up page: **the host creates the accounts** in a `config.yaml` file, and users simply log in.
 
-```[format, e.g. toml / yaml / json]
-[example]
+```yaml
+users:
+  # id
+  admin:
+    # Display Name
+    display_name: Admin
+    # https://bcrypt-generator.com/ (pwd: admin)
+    hash_password: $2a$12$9i5KWCi95hlvNXqSsjt.x.2ryR.zfbb7wRW7eonDBpp15WuWVjiEa
+    # User avatar
+    avatar: /assets/lagoon.png
+    # Admin
+    is_admin: false
 ```
+
+Each user is declared as a key under `users` (e.g. `admin` above), which is the identifier used to log in.
 
 | Field | Description |
 |---|---|
-| `[username]` | The name used to log in |
-| `[password]` | The account's password [specify whether it is stored hashed] |
+| `display_name` | The name shown to other users in the room |
+| `hash_password` | The account's password, hashed with bcrypt (e.g. via [bcrypt-generator.com](https://bcrypt-generator.com/)) |
+| `avatar` | Path to the user's avatar image |
+| `is_admin` | Whether the user has admin privileges |
 
-To add or remove a user, edit the file and restart Lagoon. [adjust if accounts are reloaded live]
+To add or remove a user, edit the file and restart Lagoon.
 
 ## 🔄 How it works
 

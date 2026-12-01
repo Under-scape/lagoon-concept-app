@@ -1,0 +1,11 @@
+users:
+  # id
+  admin:
+    # Display Name
+    display_name: Admin
+    # https://bcrypt-generator.com/ (pwd: admin)
+    hash_password: $2a$12$9i5KWCi95hlvNXqSsjt.x.2ryR.zfbb7wRW7eonDBpp15WuWVjiEa
+    # User avatar
+    avatar: /assets/lagoon.png 
+    # Admin
+    is_admin: false
