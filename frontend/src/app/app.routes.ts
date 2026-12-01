@@ -4,11 +4,11 @@ import { Login } from './pages/login/login';
 
 export const routes: Routes = [
     {
-        path: '/',
+        path: '',
         component: Room
     },
     {
-        path: '/login',
+        path: 'login',
         component: Login
     }
 ];
