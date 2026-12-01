@@ -4,8 +4,6 @@ version = "0.0.1"
 edition = "2024"
 
 [dependencies]
-mediasoup = "0.33.2"
-warp = "0.4.4"
 dotenvy = "0.15.7"
 getset = "0.1.7"
 futures-util = "0.3.34"
