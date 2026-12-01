@@ -186,6 +186,11 @@ I'll review it and do whatever it takes to integrate it.
 
 Please write your contribution **without AI, or with as little AI as possible**. This is a project made by hand, for fun.
 
+## 👥 Creators
+
+- [TheDreWen](https://github.com/thedrewen)
+- [Zelflor](https://github.com/zelflor)
+
 ## 📜 License
 
 This project is licensed under the [MIT License](LICENSE).
