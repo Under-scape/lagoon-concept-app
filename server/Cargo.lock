@@ -289,6 +289,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "colorama"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d165615226b6fc0f056b4cba43b3cda82125d54cd8c6fa80228b5406b140536c"
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -967,6 +973,7 @@ dependencies = [
 name = "lagoon"
 version = "0.0.1"
 dependencies = [
+ "colorama",
  "dotenvy",
  "event-listener-primitives",
  "futures-util",

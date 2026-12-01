@@ -16,3 +16,4 @@ uuid = { version = "1.29.3", features = ["v4"] }
 warp = { version = "0.4.4", features = ["server", "websocket" ] }
 event-listener-primitives = "2.0.3"
 jiff = "1.0.3"
+colorama = "1.0.0"

@@ -3,7 +3,7 @@ use std::process;
 use dotenvy::var;
 use getset::Getters;
 
-use crate::utils::logger::log_error;
+use crate::utils::logger::{log_error, log_info};
 
 #[derive(Getters, Debug, Clone)]
 #[getset(get = "pub")]
@@ -19,6 +19,8 @@ impl Config {
             log_error("Your server's public IP address must be configured.");
             process::exit(1);
         }
+
+        log_info("Configuration loaded !");
 
         Self {
             server_public_ip
