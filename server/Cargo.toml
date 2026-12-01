@@ -1,8 +1,19 @@
 [package]
-name = "backend"
-version = "0.1.0"
+name = "lagoon"
+version = "0.0.1"
 edition = "2024"
 
 [dependencies]
 mediasoup = "0.33.2"
 warp = "0.4.4"
+dotenvy = "0.15.7"
+getset = "0.1.7"
+futures-util = "0.3.34"
+mediasoup = "0.33.2"
+rand = "0.10.4"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["full"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+warp = { version = "0.4.4", features = ["server", "websocket" ] }
+event-listener-primitives = "2.0.3"
