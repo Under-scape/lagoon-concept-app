@@ -1,33 +1,29 @@
 use dotenvy::dotenv;
 use warp::Filter;
 
-use crate::utils::{config::Config, logger::log_info};
-
-
+use crate::{api, utils::{config::Config, logger::log_info}};
 
 pub struct App {
-    config: Config
+    config: Config,
 }
 
 impl App {
     pub fn new() -> Self {
-
         let _ = dotenv();
         let config = Config::new();
 
-        Self {
-            config
-        }
+        Self { config }
     }
 
     pub async fn run(self) {
-
-        let home = warp::get().and(warp::fs::dir("static/")) // Default take files in static
+        let routes = warp::any()
+            .and(warp::fs::dir("static/")) // Default take files in static
+            .or(api::routes())  // API
             .or(warp::fs::file("static/index.html")); // Else take Index (Angular -> Not found ? -> custom 404)
 
         let api_port: u16 = *self.config.api_port() as u16;
 
         log_info(&format!("Lagoon is running on http://0.0.0.0:3030"));
-        warp::serve(home).run(([0, 0, 0, 0], api_port)).await;
-    } 
+        warp::serve(routes).run(([0, 0, 0, 0], api_port)).await;
+    }
 }
