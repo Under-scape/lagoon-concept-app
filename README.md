@@ -87,6 +87,79 @@ There is no sign-up page: **the host creates the accounts** in a config file, an
 
 To add or remove a user, edit the file and restart Lagoon. [adjust if accounts are reloaded live]
 
+## 🔄 How it works
+
+> [!NOTE]
+> This is the intended flow. It is not fully implemented yet.
+
+### First visit (not logged in)
+
+1. The user lands on `/login` and submits their credentials.
+2. The front-end calls `/api/login`, which returns a token in a cookie.
+3. The browser stores the cookie and the user is redirected to `/`, which then loads as described in [Returning visit](#returning-visit-already-logged-in).
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Front as Front-end
+    participant Server
+
+    User->>Front: Opens /login and submits credentials
+    Front->>Server: /api/login
+    Server-->>Front: Token (cookie)
+    Front->>Front: Redirect to /
+```
+
+### Returning visit (already logged in)
+
+**Opening `/login`:** the front-end checks the token with `/api/verify`, which also returns the user's information (name, avatar), and automatically redirects to `/`.
+
+**Opening `/`:**
+
+1. The front-end calls `/api/verify` to check the token and get the user's information.
+2. It calls `/api/channel` to get the room information.
+3. It displays the room.
+4. The user clicks **Join**, which opens the WebSocket connection.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Front as Front-end
+    participant Server
+
+    User->>Front: Opens / (or /login, redirected to /)
+    Front->>Server: /api/verify
+    Server-->>Front: User information (name, avatar)
+    Front->>Server: /api/channel
+    Server-->>Front: Room information
+    Front-->>User: Displays the room
+    User->>Front: Clicks Join
+    Front->>Server: Opens WebSocket connection
+```
+
+### After joining
+
+Once the WebSocket connection is open, it is used to:
+
+- exchange room information in real time;
+- exchange the information needed to set up the WebRTC connection (signaling).
+
+Audio, video and screen sharing then go through the WebRTC connection with the server ([mediasoup](https://mediasoup.org/)), not through the WebSocket.
+
+```mermaid
+sequenceDiagram
+    participant Front as Front-end
+    participant Server
+
+    Front->>Server: Opens WebSocket connection
+    par Real-time updates
+        Front-->Server: Room information (WebSocket)
+    and WebRTC setup
+        Front-->Server: Signaling (WebSocket)
+    end
+    Front-->Server: Audio, video, screen sharing (WebRTC)
+```
+
 ## 🤝 Contributing
 
 Contributing couldn't be easier:
