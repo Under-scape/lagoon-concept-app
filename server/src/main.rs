@@ -1,3 +1,8 @@
+use crate::app::App;
+
+pub mod app;
+pub mod utils;
+
 fn main() {
-    println!("Hello, world!");
+    let app = App::new();
 }
