@@ -3,6 +3,8 @@ use crate::app::App;
 pub mod app;
 pub mod utils;
 
-fn main() {
+#[tokio::main]
+async fn main() {
     let app = App::new();
+    app.run().await;
 }
