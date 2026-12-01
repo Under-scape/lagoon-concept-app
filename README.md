@@ -1,7 +1,10 @@
 > [!WARNING]
 > This README is a work in progress and is not complete yet. Some sections (configuration, Docker options) are still missing details and may change.
 
-# Lagoon
+<div style="text-align: center">
+<img src="/assets/lagoon.png">
+<h1>Lagoon</h1>
+</div>
 
 A simple, self-hosted chat room for hanging out with friends, with voice, video and screen sharing. A little nostalgia included. 🌊
 
