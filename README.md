@@ -1,7 +1,7 @@
 > [!WARNING]
 > This README is a work in progress and is not complete yet. Some sections (configuration, Docker options) are still missing details and may change.
 
-<div style="text-align: center">
+<div align="center">
 <img src="/assets/lagoon.png">
 <h1>Lagoon</h1>
 </div>
