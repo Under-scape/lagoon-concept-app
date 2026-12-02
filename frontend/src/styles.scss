@@ -1,1 +1,29 @@
 /* You can add global styles to this file, and also import other style files */
+@font-face {
+    font-family: 'Sora';
+    src: url('/assets/Sora-Variable.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --background-color: #030E1C;
+    --main-color: #F4911D;
+}
+
+*::selection {
+    background-color: var(--main-color);
+    color: white;
+}
+
+body {
+    overflow: hidden;
+    background-color: var(--background-color);
+}
