@@ -4,6 +4,20 @@ use warp::{Filter, reject::Rejection, reply::Reply};
 
 use crate::{api::login::SessionJwt, utils::config::Config};
 
+pub fn decode_jwt(config: Config, jwt: String) -> Option<SessionJwt> {
+    let hash_salt = (*config.hash_salt()).clone();
+    let decoded = decode::<SessionJwt>(
+        &jwt,
+        &DecodingKey::from_secret(hash_salt.as_ref()).unwrap(),
+        &Validation::default(),
+    );
+
+    match decoded {
+        Ok(v) => Some(v.claims),
+        Err(_) => None,
+    }
+}
+
 pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::get()
         .and(warp::path!("me"))
@@ -11,15 +25,8 @@ pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rej
         .and(warp::path::end())
         .map(move |x_jwt: Option<String>| match x_jwt {
             Some(jwt) => {
-                let hash_salt = (*config.hash_salt()).clone();
-                let decoded = decode::<SessionJwt>(
-                    &jwt,
-                    &DecodingKey::from_secret(hash_salt.as_ref()).unwrap(),
-                    &Validation::default(),
-                );
-
-                if let Some(value) = decoded.ok() {
-                    let reply = warp::reply::json(&json!({"status": 200, "data": value.claims}));
+                if let Some(session) = decode_jwt(config.clone(), jwt) {
+                    let reply = warp::reply::json(&json!({"status": 200, "data": session}));
                     warp::reply::with_status(reply, warp::http::StatusCode::OK)
                 } else {
                     let reply =
