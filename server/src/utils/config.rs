@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::utils::logger::{log_error, log_info};
 
-#[derive(Debug, Deserialize, Serialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, Getters)]
+#[getset(get = "pub")]
 pub struct UserConfig {
     display_name: String,
     hash_password: String,
@@ -14,7 +15,8 @@ pub struct UserConfig {
     is_admin: bool,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, Getters)]
+#[getset(get = "pub")]
 pub struct YamlConfig {
     users: HashMap<String, UserConfig>,
 }

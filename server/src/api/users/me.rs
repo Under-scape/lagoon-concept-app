@@ -1,8 +1,8 @@
-use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
+use jsonwebtoken::{DecodingKey, Validation, decode};
 use serde_json::json;
 use warp::{Filter, reject::Rejection, reply::Reply};
 
-use crate::{api::users::SessionJwt, utils::config::Config};
+use crate::{api::login::SessionJwt, utils::config::Config};
 
 pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::get()
@@ -15,7 +15,7 @@ pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rej
                 let decoded = decode::<SessionJwt>(
                     &jwt,
                     &DecodingKey::from_secret(hash_salt.as_ref()).unwrap(),
-                    &Validation::new(Algorithm::HS256),
+                    &Validation::default(),
                 );
 
                 if let Some(value) = decoded.ok() {
