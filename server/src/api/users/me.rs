@@ -1,17 +1,28 @@
+use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
 use serde_json::json;
 use warp::{Filter, reject::Rejection, reply::Reply};
 
-pub fn route() -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+use crate::{api::users::SessionJwt, utils::config::Config};
+
+pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::get()
         .and(warp::path!("me"))
         .and(warp::header::optional("X-JWT"))
         .and(warp::path::end())
-        .map(|x_jwt: Option<String>| {
+        .map(move |x_jwt: Option<String>| {
             match x_jwt {
                 Some(jwt) => {
+
+                    let hash_salt = (*config.hash_salt()).clone();
+                    let decoded = decode::<SessionJwt>(&jwt, &DecodingKey::from_secret(hash_salt.as_ref()).unwrap(), &Validation::new(Algorithm::HS256));
                     
-                    let reply = warp::reply::json(&json!({"x_jwt": jwt}));
-                    warp::reply::with_status(reply, warp::http::StatusCode::OK)
+                    if let Some(value) = decoded.ok() {
+                        let reply = warp::reply::json(&json!({"status": 200, "data": value.claims}));
+                        warp::reply::with_status(reply, warp::http::StatusCode::OK)
+                    } else {
+                        let reply = warp::reply::json(&json!({"status": 401, "message": "Jwt Invalid."}));  
+                        warp::reply::with_status(reply, warp::http::StatusCode::UNAUTHORIZED)
+                    }
                 }
                 None => {
                     let reply = warp::reply::json(&json!({"status": 400, "message": "You must provide a JWT."}));

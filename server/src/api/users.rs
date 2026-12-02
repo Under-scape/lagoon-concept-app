@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use warp::{Filter, reject::Rejection, reply::Reply};
 
+use crate::utils::config::Config;
+
 mod me;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -11,9 +13,9 @@ pub struct SessionJwt {
     is_admin: bool
 }
 
-pub fn route() -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
+pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::path("users")
         .and(
-            me::route()
+            me::route(config.clone())
         )
 }

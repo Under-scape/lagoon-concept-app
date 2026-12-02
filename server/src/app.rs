@@ -18,12 +18,12 @@ impl App {
     pub async fn run(self) {
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
-            .or(api::routes())  // API
+            .or(api::routes(self.config.clone()))  // API
             .or(warp::fs::file("static/index.html")); // Else take Index (Angular -> Not found ? -> custom 404)
 
         let api_port: u16 = *self.config.api_port() as u16;
 
-        log_info(&format!("Lagoon is running on http://0.0.0.0:3030"));
+        log_info(&format!("Lagoon is running on http://0.0.0.0:{}", api_port));
         warp::serve(routes).run(([0, 0, 0, 0], api_port)).await;
     }
 }
