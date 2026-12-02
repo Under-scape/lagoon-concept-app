@@ -2,8 +2,12 @@
 <main>
     <div class="form">
         <label for="id">ID</label>
-        <input type="text" name="id">
+        <input type="text" [value]="id()" (change)="updateId($event)" name="id">
         <label for="password">Password</label>
-        <input type="password" name="password">
+        <input type="password" [value]="password()" (change)="updatePassword($event)" name="password">
+        <button (click)="login()" [disabled]="on_login()">
+            Login
+        </button>
+        {{error()}}
     </div>
 </main>

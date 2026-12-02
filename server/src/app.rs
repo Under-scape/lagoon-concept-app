@@ -19,10 +19,16 @@ impl App {
     }
 
     pub async fn run(self) {
+        let cors = warp::cors()
+            .allow_origin("http://localhost:4200")
+            .allow_methods(vec!["GET", "POST", "DELETE"])
+            .allow_headers(vec!["X-JWT", "content-type"]);
+
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
             .or(api::routes(self.config.clone())) // API
-            .or(warp::fs::file("static/index.html")); // Else take Index (Angular -> Not found ? -> custom 404)
+            .or(warp::fs::file("static/index.html"))
+            .with(cors); // Else take Index (Angular -> Not found ? -> custom 404)
 
         let api_port: u16 = *self.config.api_port() as u16;
 
