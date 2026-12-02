@@ -1,9 +1,23 @@
-use std::process;
+use std::{collections::HashMap, fs, process};
 
 use dotenvy::var;
 use getset::Getters;
+use serde::{Deserialize, Serialize};
 
 use crate::utils::logger::{log_error, log_info};
+
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct UserConfig {
+    display_name: String,
+    hash_password: String,
+    avatar: String,
+    is_admin: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct YamlConfig {
+    users: HashMap<String, UserConfig>,
+}
 
 #[derive(Getters, Debug, Clone)]
 #[getset(get = "pub")]
@@ -11,6 +25,8 @@ pub struct Config {
     server_public_ip: String,
     api_port: usize,
     hash_salt: String,
+
+    yaml_config: YamlConfig,
 }
 
 impl Config {
@@ -30,12 +46,29 @@ impl Config {
             process::exit(1);
         }
 
+        let yaml_config_string = match fs::read_to_string("config.yaml") {
+            Ok(v) => v,
+            Err(_) => {
+                log_error("Unable to read the config.yaml file.");
+                process::exit(1);
+            }
+        };
+        let yaml_config: YamlConfig = match serde_yaml::from_str(&yaml_config_string) {
+            Ok(v) => v,
+            Err(_) => {
+                log_error("Unable to read the content of config.yaml file.");
+                process::exit(1);
+            }
+        };
+
         log_info("Configuration loaded !");
 
         Self {
             server_public_ip,
             api_port,
             hash_salt,
+
+            yaml_config,
         }
     }
 }
