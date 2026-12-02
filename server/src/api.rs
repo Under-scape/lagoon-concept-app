@@ -4,6 +4,7 @@ use warp::{Filter, reject::Rejection, reply::Reply};
 use crate::utils::config::Config;
 
 mod users;
+mod login;
 
 pub fn routes(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::path("api").and(
