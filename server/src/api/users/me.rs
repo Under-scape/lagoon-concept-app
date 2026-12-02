@@ -9,25 +9,29 @@ pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rej
         .and(warp::path!("me"))
         .and(warp::header::optional("X-JWT"))
         .and(warp::path::end())
-        .map(move |x_jwt: Option<String>| {
-            match x_jwt {
-                Some(jwt) => {
+        .map(move |x_jwt: Option<String>| match x_jwt {
+            Some(jwt) => {
+                let hash_salt = (*config.hash_salt()).clone();
+                let decoded = decode::<SessionJwt>(
+                    &jwt,
+                    &DecodingKey::from_secret(hash_salt.as_ref()).unwrap(),
+                    &Validation::new(Algorithm::HS256),
+                );
 
-                    let hash_salt = (*config.hash_salt()).clone();
-                    let decoded = decode::<SessionJwt>(&jwt, &DecodingKey::from_secret(hash_salt.as_ref()).unwrap(), &Validation::new(Algorithm::HS256));
-                    
-                    if let Some(value) = decoded.ok() {
-                        let reply = warp::reply::json(&json!({"status": 200, "data": value.claims}));
-                        warp::reply::with_status(reply, warp::http::StatusCode::OK)
-                    } else {
-                        let reply = warp::reply::json(&json!({"status": 401, "message": "Jwt Invalid."}));  
-                        warp::reply::with_status(reply, warp::http::StatusCode::UNAUTHORIZED)
-                    }
+                if let Some(value) = decoded.ok() {
+                    let reply = warp::reply::json(&json!({"status": 200, "data": value.claims}));
+                    warp::reply::with_status(reply, warp::http::StatusCode::OK)
+                } else {
+                    let reply =
+                        warp::reply::json(&json!({"status": 401, "message": "Jwt Invalid."}));
+                    warp::reply::with_status(reply, warp::http::StatusCode::UNAUTHORIZED)
                 }
-                None => {
-                    let reply = warp::reply::json(&json!({"status": 400, "message": "You must provide a JWT."}));
-                    warp::reply::with_status(reply, warp::http::StatusCode::BAD_REQUEST)
-                }
+            }
+            None => {
+                let reply = warp::reply::json(
+                    &json!({"status": 400, "message": "You must provide a JWT."}),
+                );
+                warp::reply::with_status(reply, warp::http::StatusCode::BAD_REQUEST)
             }
         })
 }

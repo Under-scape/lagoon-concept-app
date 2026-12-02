@@ -10,12 +10,9 @@ pub struct SessionJwt {
     id: String,
     display_name: String,
     avatar: String,
-    is_admin: bool
+    is_admin: bool,
 }
 
 pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
-    warp::path("users")
-        .and(
-            me::route(config.clone())
-        )
+    warp::path("users").and(me::route(config.clone()))
 }

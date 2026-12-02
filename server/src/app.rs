@@ -1,7 +1,10 @@
 use dotenvy::dotenv;
 use warp::Filter;
 
-use crate::{api, utils::{config::Config, logger::log_info}};
+use crate::{
+    api,
+    utils::{config::Config, logger::log_info},
+};
 
 pub struct App {
     config: Config,
@@ -18,7 +21,7 @@ impl App {
     pub async fn run(self) {
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
-            .or(api::routes(self.config.clone()))  // API
+            .or(api::routes(self.config.clone())) // API
             .or(warp::fs::file("static/index.html")); // Else take Index (Angular -> Not found ? -> custom 404)
 
         let api_port: u16 = *self.config.api_port() as u16;

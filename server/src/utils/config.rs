@@ -10,7 +10,7 @@ use crate::utils::logger::{log_error, log_info};
 pub struct Config {
     server_public_ip: String,
     api_port: usize,
-    hash_salt: String
+    hash_salt: String,
 }
 
 impl Config {
@@ -35,7 +35,7 @@ impl Config {
         Self {
             server_public_ip,
             api_port,
-            hash_salt
+            hash_salt,
         }
     }
 }
