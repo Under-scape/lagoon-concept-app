@@ -3,20 +3,26 @@ use warp::Filter;
 
 use crate::{
     api,
+    mediasoup::manager::MediaSoupManager,
     utils::{config::Config, logger::log_info},
     ws,
 };
 
 pub struct App {
     config: Config,
+    mediasoup_manager: MediaSoupManager,
 }
 
 impl App {
-    pub fn new() -> Self {
+    pub async fn new() -> Self {
         let _ = dotenv();
         let config = Config::new();
+        let mediasoup_manager = MediaSoupManager::new(&config.clone()).await;
 
-        Self { config }
+        Self {
+            config,
+            mediasoup_manager,
+        }
     }
 
     pub async fn run(self) {
@@ -28,7 +34,10 @@ impl App {
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
             .or(api::routes(self.config.clone())) // API
-            .or(ws::route(self.config.clone())) // WebSocket
+            .or(ws::route(
+                self.config.clone(),
+                self.mediasoup_manager.clone(),
+            )) // WebSocket
             .or(warp::fs::file("static/index.html"))
             .with(cors); // Else take Index (Angular -> Not found ? -> custom 404)
 

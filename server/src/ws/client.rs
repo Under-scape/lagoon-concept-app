@@ -1,12 +1,24 @@
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, RwLock, atomic::AtomicBool},
+    time::Duration,
+};
 
 use futures_util::{SinkExt, StreamExt};
+use getset::Getters;
+use mediasoup::{
+    consumer::Consumer,
+    producer::{Producer, ProducerId},
+    transport::Transport,
+    webrtc_transport::WebRtcTransport,
+};
 use tokio::{sync::mpsc::UnboundedSender, time::timeout};
 use uuid::Uuid;
 use warp::filters::ws::{Message, WebSocket};
 
 use crate::{
     api::{login::SessionJwt, users::me::decode_jwt},
+    mediasoup::{manager::MediaSoupManager, router::LagoonRouter},
     utils::{
         config::Config,
         logger::{self, log_info},
@@ -16,24 +28,58 @@ use crate::{
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
+#[derive(Getters, Clone, Debug)]
+#[getset(get = "pub")]
 pub struct Client {
     uuid: String,
     mpsc_tx: Option<UnboundedSender<Message>>,
     session: Option<SessionJwt>,
+    connected: bool,
+    router: LagoonRouter,
+    mediasoup_manager: MediaSoupManager,
+
+    // MS
+    producer_transport: Option<WebRtcTransport>,
+    consumers_transport: Option<WebRtcTransport>,
+
+    producer: Option<Producer>,
+    consumers: Arc<RwLock<HashMap<ProducerId, Consumer>>>,
+
+    // Client State
+    is_force_muted: Arc<AtomicBool>,
+    is_force_deafened: Arc<AtomicBool>,
+    is_muted: Arc<AtomicBool>,
+    is_deafened: Arc<AtomicBool>,
 
     // State
     config: Config,
 }
 
 impl Client {
-    pub fn new(config: Config) -> Self {
+    pub async fn new(config: Config, mediasoup_manager: MediaSoupManager) -> Self {
         let uuid = Uuid::new_v4().to_string();
+
+        let router = mediasoup_manager.router().read().await.clone();
 
         Self {
             uuid,
             mpsc_tx: None,
             config,
+            router,
+            mediasoup_manager,
             session: None,
+            connected: false,
+
+            consumers_transport: None,
+            producer_transport: None,
+
+            producer: None,
+            consumers: Arc::new(RwLock::new(HashMap::new())),
+
+            is_force_muted: Arc::new(AtomicBool::new(true)),
+            is_force_deafened: Arc::new(AtomicBool::new(true)),
+            is_muted: Arc::new(AtomicBool::new(false)),
+            is_deafened: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -73,12 +119,10 @@ impl Client {
                                 WsRequestKind::Auth { jwt } => {
                                     let session = decode_jwt(self.config.clone(), jwt);
                                     if let Some(session) = session {
-                                        log_info(&format!(
-                                            "User logged in as {} ({}).",
-                                            session.display_name().clone(),
-                                            self.uuid.clone()
-                                        ));
                                         self.session = Some(session);
+
+                                        self.connected = true;
+                                        self.router.add_client(self.clone()).await;
 
                                         self.send(WsResponse {
                                             kind: WsResponseKind::Auth { success: true },
@@ -91,6 +135,51 @@ impl Client {
                                             kind: WsResponseKind::Auth { success: false },
                                             transaction_uuid: uuid.clone(),
                                         });
+                                        true
+                                    }
+                                }
+                                WsRequestKind::RtpCapabilities {} => {
+                                    if self.connected {
+                                        self.send(WsResponse {
+                                            kind: WsResponseKind::RtpCapabilities {
+                                                rtp_capabilities: self
+                                                    .router
+                                                    .get_rtp_capabilities(),
+                                            },
+                                            transaction_uuid: uuid.clone(),
+                                        });
+                                        false
+                                    } else {
+                                        true
+                                    }
+                                }
+                                WsRequestKind::CreateTransport { is_producer } => {
+                                    if self.connected {
+                                        let transport = self.router.create_transport(&self).await;
+                                        let is_success =
+                                            self.set_transport(transport.clone(), is_producer);
+                                        if is_success {
+                                            self.send(WsResponse {
+                                                kind: WsResponseKind::CreateTransport {
+                                                    id: transport.id(),
+                                                    ice_parameters: transport
+                                                        .ice_parameters()
+                                                        .clone(),
+                                                    ice_candidates: transport
+                                                        .ice_candidates()
+                                                        .clone(),
+                                                    dtls_parameters: transport
+                                                        .dtls_parameters()
+                                                        .clone(),
+                                                },
+                                                transaction_uuid: uuid.clone(),
+                                            });
+
+                                            false
+                                        } else {
+                                            true
+                                        }
+                                    } else {
                                         true
                                     }
                                 }
@@ -108,9 +197,25 @@ impl Client {
             };
         }
 
+        if self.connected {
+            self.router.remove_client(&self).await;
+        }
+
         logger::log_info(&format!(
             "Closing the connection ({})...",
             self.uuid.clone()
         ));
+    }
+
+    pub fn set_transport(&mut self, transport: WebRtcTransport, is_producer: bool) -> bool {
+        if is_producer && self.producer_transport.is_none() {
+            self.producer_transport = Some(transport);
+            return true;
+        } else if !is_producer && self.consumers_transport.is_none() {
+            self.consumers_transport = Some(transport);
+            return true;
+        }
+
+        false
     }
 }

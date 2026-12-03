@@ -25,8 +25,11 @@ pub struct YamlConfig {
 #[getset(get = "pub")]
 pub struct Config {
     server_public_ip: String,
-    api_port: usize,
+    api_port: u16,
     hash_salt: String,
+    webrtc_server_port: u16,
+    channel_name: String,
+    protocol_mode: String,
 
     yaml_config: YamlConfig,
 }
@@ -40,7 +43,13 @@ impl Config {
         }
 
         let api_port = var("API_PORT").unwrap_or(String::from("3030"));
-        let api_port: usize = api_port.parse().unwrap_or(3030);
+        let api_port: u16 = api_port.parse().unwrap_or(3030);
+
+        let webrtc_server_port = var("WEBRTC_PORT").unwrap_or(String::from("4000"));
+        let webrtc_server_port: u16 = webrtc_server_port.parse().unwrap_or(4000);
+
+        let channel_name = var("CHANNEL_NAME").unwrap_or("Lagoon Channel".to_string());
+        let protocol_mode = var("PROTOCOL_MODE").unwrap_or("udp".to_string());
 
         let hash_salt = var("HASH_SALT").unwrap_or(String::new());
         if hash_salt.len() < 32 {
@@ -69,6 +78,9 @@ impl Config {
             server_public_ip,
             api_port,
             hash_salt,
+            webrtc_server_port,
+            channel_name,
+            protocol_mode,
 
             yaml_config,
         }
