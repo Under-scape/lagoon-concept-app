@@ -21,10 +21,8 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::{
-    utils::{config::Config, logger},
-    ws::{
-        client::Client,
-        enums::{WsResponse, WsResponseKind},
+    utils::{config::Config, logger}, ws::{
+        client::Client, enums::{ClientState, WsResponse, WsResponseKind},
     },
 };
 
@@ -148,10 +146,17 @@ impl LagoonRouter {
             let uuid = Uuid::new_v4().to_string();
             client.send(WsResponse {
                 kind: WsResponseKind::AddClient {
-                    display_name: session.display_name().clone(),
-                    avatar: session.avatar().clone(),
-                    is_admin: *session.is_admin(),
-                    uuid: client.uuid().clone(),
+                    client: ClientState {
+                        display_name: session.display_name().clone(),
+                        avatar: session.avatar().clone(),
+                        is_admin: *session.is_admin(),
+                        uuid: client.uuid().clone(),
+                        deafened: client.is_deafened().load(Ordering::Relaxed),
+                        muted: client.is_muted().load(Ordering::Relaxed),
+                        is_force_deafened: client.is_force_deafened().load(Ordering::Relaxed),
+                        is_force_muted: client.is_force_muted().load(Ordering::Relaxed),
+                        producer_id: client.producer_id().read().await.clone()
+                    }
                 },
                 transaction_uuid: uuid,
             });

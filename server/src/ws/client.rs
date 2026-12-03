@@ -85,8 +85,8 @@ impl Client {
             producer_id: Arc::new(RwLock::new(None)),
             consumers: Arc::new(RwLock::new(HashMap::new())),
 
-            is_force_muted: Arc::new(AtomicBool::new(true)),
-            is_force_deafened: Arc::new(AtomicBool::new(true)),
+            is_force_muted: Arc::new(AtomicBool::new(false)),
+            is_force_deafened: Arc::new(AtomicBool::new(false)),
             is_muted: Arc::new(AtomicBool::new(false)),
             is_deafened: Arc::new(AtomicBool::new(false)),
         }
@@ -319,7 +319,7 @@ impl Client {
                                 } => {
                                     self.is_muted.store(is_muted, Ordering::Relaxed);
                                     if let Some(producer) = self.producer.clone() {
-                                        if is_muted {
+                                        if is_muted || self.is_force_muted.load(Ordering::Relaxed) {
                                             let _ = producer.pause().await;
                                         } else {
                                             let _ = producer.resume().await;
@@ -327,7 +327,7 @@ impl Client {
                                     }
                                     self.is_deafened.store(is_deafened, Ordering::Relaxed);
                                     for c in self.consumers.read().await.values() {
-                                        if is_deafened {
+                                        if is_deafened || self.is_force_deafened.load(Ordering::Relaxed) {
                                             let _ = c.pause();
                                         } else {
                                             let _ = c.resume();
@@ -406,7 +406,7 @@ impl Client {
                         transaction_uuid: uuid,
                     });
                 }
-                if self.is_muted.load(Ordering::Relaxed) {
+                if self.is_muted.load(Ordering::Relaxed) || self.is_force_muted.load(Ordering::Relaxed) {
                     let _ = producer.pause().await;
                 } else {
                     let _ = producer.resume().await;
@@ -435,7 +435,7 @@ impl Client {
                     .write()
                     .await
                     .insert(producer_id, consumer.clone());
-                if self.is_deafened.load(Ordering::Relaxed) {
+                if self.is_deafened.load(Ordering::Relaxed) || self.is_force_deafened.load(Ordering::Relaxed) {
                     let _ = consumer.pause().await;
                 } else {
                     let _ = consumer.resume().await;

@@ -68,10 +68,7 @@ pub enum WsResponseKind {
         uuid: Option<String>,
     },
     AddClient {
-        display_name: String,
-        avatar: String,
-        is_admin: bool,
-        uuid: String,
+        client: ClientState
     },
     FetchClients {
         clients: Vec<ClientState>,
