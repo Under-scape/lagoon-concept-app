@@ -2,8 +2,7 @@ use dotenvy::dotenv;
 use warp::Filter;
 
 use crate::{
-    api,
-    utils::{config::Config, logger::log_info},
+    api, utils::{config::Config, logger::log_info}, ws,
 };
 
 pub struct App {
@@ -27,6 +26,7 @@ impl App {
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
             .or(api::routes(self.config.clone())) // API
+            .or(ws::route(self.config.clone())) // WebSocket
             .or(warp::fs::file("static/index.html"))
             .with(cors); // Else take Index (Angular -> Not found ? -> custom 404)
 
