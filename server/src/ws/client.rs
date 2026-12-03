@@ -86,6 +86,7 @@ impl Client {
                                         });
                                         false
                                     } else {
+                                        log_info(&format!("Login failed. ({})", self.uuid.clone()));
                                         self.send(WsResponse {
                                             kind: WsResponseKind::Auth { success: false },
                                             transaction_uuid: uuid.clone(),
