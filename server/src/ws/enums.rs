@@ -53,6 +53,10 @@ pub struct ClientState {
     pub avatar: String,
     pub is_admin: bool,
     pub uuid: String,
+    pub muted: bool,
+    pub deafened: bool,
+    pub is_force_muted: bool,
+    pub is_force_deafened: bool,
     pub producer_id: Option<ProducerId>,
 }
 

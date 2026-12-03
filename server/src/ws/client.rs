@@ -286,7 +286,21 @@ impl Client {
                                                 display_name: session.display_name().clone(),
                                                 avatar: session.avatar().clone(),
                                                 is_admin: *session.is_admin(),
-                                                producer_id: client.producer_id().read().await.clone(),
+                                                producer_id: client
+                                                    .producer_id()
+                                                    .read()
+                                                    .await
+                                                    .clone(),
+                                                deafened: client
+                                                    .is_deafened()
+                                                    .load(Ordering::Relaxed),
+                                                muted: client.is_muted().load(Ordering::Relaxed),
+                                                is_force_deafened: client
+                                                    .is_force_deafened()
+                                                    .load(Ordering::Relaxed),
+                                                is_force_muted: client
+                                                    .is_force_muted()
+                                                    .load(Ordering::Relaxed),
                                                 uuid: client.uuid.clone(),
                                             });
                                         }

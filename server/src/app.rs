@@ -33,7 +33,10 @@ impl App {
 
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
-            .or(api::routes(self.config.clone())) // API
+            .or(api::routes(
+                self.config.clone(),
+                self.mediasoup_manager.clone(),
+            )) // API
             .or(ws::route(
                 self.config.clone(),
                 self.mediasoup_manager.clone(),
