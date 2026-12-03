@@ -92,14 +92,20 @@
 
             <div class="div-flex-btns">
                 <!-- TODO For later -->
-                <button class="screenshare info-bulle" data-info-bulle="Screen share" disabled>
+                <button (click)="videoService.loaded() ? stopShareScreen() : shareScreen()" class="screenshare info-bulle" data-info-bulle="Screen share">
+                    @if (videoService.loaded()) {
+                    <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M16 6L21 1M21 6V1H16"
+                            stroke="green" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    }@else {
                     <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path
                             d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M16 6L21 1M21 6V1H16"
                             stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
-
-
+                    }
                 </button>
                 <!-- TODO Settings avec INPUT OUTPUT -->
                 <button class="settings info-bulle" data-info-bulle="Personnal settings">
@@ -130,15 +136,16 @@
                     </svg>
                     }
                 </button>
-                <button (click)="lagoonService.mute(!lagoonService.isMuted())" class="microphone info-bulle" data-info-bulle="Mute yourself">
+                <button (click)="lagoonService.mute(!lagoonService.isMuted())" class="microphone info-bulle"
+                    data-info-bulle="Mute yourself">
                     @if (lagoonService.isMuted()) {
-                        <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path
                             d="M1 9V11C1 12.8565 1.7375 14.637 3.05025 15.9497C4.36301 17.2625 6.14348 18 8 18C9.85652 18 11.637 17.2625 12.9497 15.9497C14.2625 14.637 15 12.8565 15 11V9M8 18V21M8 1C7.20435 1 6.44129 1.31607 5.87868 1.87868C5.31607 2.44129 5 3.20435 5 4V11C5 11.7956 5.31607 12.5587 5.87868 13.1213C6.44129 13.6839 7.20435 14 8 14C8.79565 14 9.55871 13.6839 10.1213 13.1213C10.6839 12.5587 11 11.7956 11 11V4C11 3.20435 10.6839 2.44129 10.1213 1.87868C9.55871 1.31607 8.79565 1 8 1Z"
                             stroke="red" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                     }@else {
-                        <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path
                             d="M1 9V11C1 12.8565 1.7375 14.637 3.05025 15.9497C4.36301 17.2625 6.14348 18 8 18C9.85652 18 11.637 17.2625 12.9497 15.9497C14.2625 14.637 15 12.8565 15 11V9M8 18V21M8 1C7.20435 1 6.44129 1.31607 5.87868 1.87868C5.31607 2.44129 5 3.20435 5 4V11C5 11.7956 5.31607 12.5587 5.87868 13.1213C6.44129 13.6839 7.20435 14 8 14C8.79565 14 9.55871 13.6839 10.1213 13.1213C10.6839 12.5587 11 11.7956 11 11V4C11 3.20435 10.6839 2.44129 10.1213 1.87868C9.55871 1.31607 8.79565 1 8 1Z"
                             stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -158,32 +165,34 @@
         </div>
     </div>
     <div class="div-container-center">
-        <!-- <div class="div-container-flex-screen">
-            <div class="screen-div-share" id="screen"></div>
-        </div> -->
+        @if (videoService.loaded()) {
+            <div class="div-container-flex-screen">
+                <div class="screen-div-share" id="screen">
+                    <video autoplay [srcObject]="videoService.stream"></video>
+                </div>
+            </div>
+        }
         <div class="div-container-users">
             <div [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted']">
-                <div class="div-profile-picture" id="avatar1"
-                    [style]="'background: url('+api.user().avatar+')'">
+                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+api.user().avatar+')'">
                     <div class="div-attribut"></div>
                 </div>
                 <div class="div-flex-username">
                     <h4>{{api.user().display_name}}</h4>
                     @if (api.user().is_admin) {
-                        <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
                     }
                 </div>
             </div>
             @for (u of [...lagoonService.clients().values()]; track $index) {
             <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted']">
-                <div class="div-profile-picture" id="avatar1"
-                    [style]="'background: url('+u.avatar+')'">
+                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'">
                     <div class="div-attribut"></div>
                 </div>
                 <div class="div-flex-username">
                     <h4>{{u.display_name}}</h4>
                     @if (u.is_admin) {
-                        <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
                     }
                 </div>
             </div>

@@ -6,6 +6,18 @@ users:
     # https://bcrypt-generator.com/ (pwd: admin)
     hash_password: $2a$12$9i5KWCi95hlvNXqSsjt.x.2ryR.zfbb7wRW7eonDBpp15WuWVjiEa
     # User avatar
-    avatar: /assets/lagoon.png 
+    avatar: https://cdn.discordapp.com/avatars/1002206963532300298/70647c0f6f35a873196abd37b69dbe4a.webp?
     # Admin
+    is_admin: true
+  
+  msquest:
+    display_name: MsQuest
+    hash_password: $2a$12$By7k21V3kg1xThKEq1fQxOcV.E7BrJ1u9cXcSVHxE5HnVG3I.ddJy
+    avatar: https://cdn.discordapp.com/attachments/1125069257529626725/1578098118803718204/825b39521a2df28ede9a8ef8e311be52.png?ex=6b12f5e7&is=6b11a467&hm=f7c9dd5c02db654dc48963a855123b02cf121907e96214817abeab0825095bdb&
+    is_admin: false
+
+  zelflor:
+    display_name: Zelflor
+    hash_password: $2a$12$7UO3K2oSmFKIURMpoBJZ1ed65ua8fq6ucQlXLPgIOIiJ1fCc8coMq
+    avatar: https://cdn.discordapp.com/avatars/854400827413102673/d08b097f7792f8e1e9d72a76e6087ea4.webp
     is_admin: true
