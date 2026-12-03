@@ -68,13 +68,10 @@ pub enum WsResponseKind {
         uuid: Option<String>,
     },
     AddClient {
-        client: ClientState
+        client: ClientState,
     },
     FetchClients {
         clients: Vec<ClientState>,
-    },
-    AddProducerId {
-        id: ProducerId,
     },
     RemoveClient {
         uuid: String,
@@ -98,11 +95,7 @@ pub enum WsResponseKind {
         rtp_parameters: RtpParameters,
     },
     SyncClientState {
-        uuid: String,
-        muted: bool,
-        deafened: bool,
-        is_force_muted: bool,
-        is_force_deafened: bool,
+        client: ClientState,
     },
 }
 

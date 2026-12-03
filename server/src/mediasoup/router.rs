@@ -21,8 +21,10 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::{
-    utils::{config::Config, logger}, ws::{
-        client::Client, enums::{ClientState, WsResponse, WsResponseKind},
+    utils::{config::Config, logger},
+    ws::{
+        client::Client,
+        enums::{WsResponse, WsResponseKind},
     },
 };
 
@@ -120,9 +122,9 @@ impl LagoonRouter {
         self.client_count.fetch_sub(1, Ordering::Relaxed);
         self.clients.write().await.remove(client.uuid());
 
-        for client in self.clients.read().await.values() {
+        for c in self.clients.read().await.values() {
             let uuid = Uuid::new_v4().to_string();
-            client.send(WsResponse {
+            c.send(WsResponse {
                 kind: WsResponseKind::RemoveClient {
                     uuid: client.uuid().clone(),
                 },
@@ -140,23 +142,13 @@ impl LagoonRouter {
         self.clients
             .write()
             .await
-            .insert(client.uuid().clone(), client);
+            .insert(client.uuid().clone(), client.clone());
 
-        for client in self.clients.read().await.values() {
+        for c in self.clients.read().await.values() {
             let uuid = Uuid::new_v4().to_string();
-            client.send(WsResponse {
+            c.send(WsResponse {
                 kind: WsResponseKind::AddClient {
-                    client: ClientState {
-                        display_name: session.display_name().clone(),
-                        avatar: session.avatar().clone(),
-                        is_admin: *session.is_admin(),
-                        uuid: client.uuid().clone(),
-                        deafened: client.is_deafened().load(Ordering::Relaxed),
-                        muted: client.is_muted().load(Ordering::Relaxed),
-                        is_force_deafened: client.is_force_deafened().load(Ordering::Relaxed),
-                        is_force_muted: client.is_force_muted().load(Ordering::Relaxed),
-                        producer_id: client.producer_id().read().await.clone()
-                    }
+                    client: client.get_client_state().await,
                 },
                 transaction_uuid: uuid,
             });

@@ -281,28 +281,7 @@ impl Client {
 
                                         let mut clients: Vec<ClientState> = vec![];
                                         for client in router_clients.values() {
-                                            let session = client.session().clone().unwrap();
-                                            clients.push(ClientState {
-                                                display_name: session.display_name().clone(),
-                                                avatar: session.avatar().clone(),
-                                                is_admin: *session.is_admin(),
-                                                producer_id: client
-                                                    .producer_id()
-                                                    .read()
-                                                    .await
-                                                    .clone(),
-                                                deafened: client
-                                                    .is_deafened()
-                                                    .load(Ordering::Relaxed),
-                                                muted: client.is_muted().load(Ordering::Relaxed),
-                                                is_force_deafened: client
-                                                    .is_force_deafened()
-                                                    .load(Ordering::Relaxed),
-                                                is_force_muted: client
-                                                    .is_force_muted()
-                                                    .load(Ordering::Relaxed),
-                                                uuid: client.uuid.clone(),
-                                            });
+                                            clients.push(client.get_client_state().await);
                                         }
 
                                         self.send(WsResponse {
@@ -327,7 +306,9 @@ impl Client {
                                     }
                                     self.is_deafened.store(is_deafened, Ordering::Relaxed);
                                     for c in self.consumers.read().await.values() {
-                                        if is_deafened || self.is_force_deafened.load(Ordering::Relaxed) {
+                                        if is_deafened
+                                            || self.is_force_deafened.load(Ordering::Relaxed)
+                                        {
                                             let _ = c.pause();
                                         } else {
                                             let _ = c.resume();
@@ -337,15 +318,7 @@ impl Client {
                                     for c in router_clients.values() {
                                         c.send(WsResponse {
                                             kind: WsResponseKind::SyncClientState {
-                                                uuid: self.uuid.clone(),
-                                                muted: self.is_muted.load(Ordering::Relaxed),
-                                                deafened: self.is_deafened.load(Ordering::Relaxed),
-                                                is_force_muted: self
-                                                    .is_force_muted
-                                                    .load(Ordering::Relaxed),
-                                                is_force_deafened: self
-                                                    .is_force_deafened
-                                                    .load(Ordering::Relaxed),
+                                                client: self.get_client_state().await,
                                             },
                                             transaction_uuid: uuid.clone(),
                                         });
@@ -402,17 +375,31 @@ impl Client {
                 for client in clients.values() {
                     let uuid = Uuid::new_v4().to_string();
                     client.send(WsResponse {
-                        kind: WsResponseKind::AddProducerId { id: producer.id() },
+                        kind: WsResponseKind::SyncClientState {
+                            client: self.get_client_state().await,
+                        },
                         transaction_uuid: uuid,
                     });
                 }
-                if self.is_muted.load(Ordering::Relaxed) || self.is_force_muted.load(Ordering::Relaxed) {
+                if self.is_muted.load(Ordering::Relaxed)
+                    || self.is_force_muted.load(Ordering::Relaxed)
+                {
                     let _ = producer.pause().await;
                 } else {
                     let _ = producer.resume().await;
                 }
                 *self.producer_id.write().await = Some(producer.id().clone());
                 self.producer = Some(producer);
+
+                let state = self.get_client_state().await;
+                for c in self.router.clients().read().await.values() {
+                    c.send(WsResponse {
+                        kind: WsResponseKind::SyncClientState {
+                            client: state.clone(),
+                        },
+                        transaction_uuid: Uuid::new_v4().to_string(),
+                    });
+                }
                 return true;
             }
         }
@@ -435,7 +422,9 @@ impl Client {
                     .write()
                     .await
                     .insert(producer_id, consumer.clone());
-                if self.is_deafened.load(Ordering::Relaxed) || self.is_force_deafened.load(Ordering::Relaxed) {
+                if self.is_deafened.load(Ordering::Relaxed)
+                    || self.is_force_deafened.load(Ordering::Relaxed)
+                {
                     let _ = consumer.pause().await;
                 } else {
                     let _ = consumer.resume().await;
@@ -445,5 +434,20 @@ impl Client {
         }
 
         None
+    }
+
+    pub async fn get_client_state(&self) -> ClientState {
+        let session = self.session().clone().unwrap();
+        ClientState {
+            display_name: session.display_name().clone(),
+            avatar: session.avatar().clone(),
+            is_admin: *session.is_admin(),
+            producer_id: self.producer_id().read().await.clone(),
+            deafened: self.is_deafened().load(Ordering::Relaxed),
+            muted: self.is_muted().load(Ordering::Relaxed),
+            is_force_deafened: self.is_force_deafened().load(Ordering::Relaxed),
+            is_force_muted: self.is_force_muted().load(Ordering::Relaxed),
+            uuid: self.uuid.clone(),
+        }
     }
 }

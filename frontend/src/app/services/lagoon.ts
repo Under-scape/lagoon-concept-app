@@ -16,9 +16,21 @@ type Client = {
     is_force_muted: boolean,
     is_force_deafened: boolean,
     volume: number,
-    producer_id: string,
+    producer_id?: string,
     consumer?: Consumer
 };
+
+type ClientState = {
+    display_name: string,
+    avatar: string,
+    is_admin: boolean,
+    uuid: string,
+    muted: boolean,
+    deafened: boolean,
+    is_force_muted: boolean,
+    is_force_deafened: boolean,
+    producer_id?: string
+}
 
 @Service()
 export class LagoonService {
@@ -50,6 +62,7 @@ export class LagoonService {
 
     private noSleep: NoSleep = new NoSleep();
 
+    private disconnected = false;
 
     async init(): Promise<boolean> {
 
@@ -57,6 +70,8 @@ export class LagoonService {
         if (!this.audioService.hasMicroPermission()) {
             return false;
         }
+
+        this.disconnected = false;
 
         return await new Promise((res) => {
             document.body.style.animation = 'backgroundAnimationSpeed 1s linear infinite';
@@ -66,13 +81,14 @@ export class LagoonService {
             this.ws.onopen = async () => {
                 const auth = await this.send_and_receive('auth', { jwt: this.cookieService.get('jwt') });
 
-                if (!auth.data.success) {
+                if (!auth?.success) {
                     res(false);
+                    return;
                 }
-                this.uuid = auth.data.uuid;
+                this.uuid = auth.uuid;
 
-                this.send_and_receive('rtp_capabilities', {}).then((r: any) => this.init_mediasoup(r));
                 this.device = new Device();
+                this.send_and_receive('rtp_capabilities', {}).then((r: any) => this.init_mediasoup(r));
                 this.pingInterval = setInterval(() => {
                     this.send('ping', {});
                 }, 20000);
@@ -100,7 +116,7 @@ export class LagoonService {
                 }
 
                 if (data.kind == 'add_client') {
-                    if (data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid)) {
+                    if (this.consumers_transport && data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid)) {
                         this.add_client(data.data.client);
                     }
                 } else if (data.kind == 'remove_client') {
@@ -113,7 +129,7 @@ export class LagoonService {
                     }
                     this.clients.set(new Map(clients));
                 } else if (data.kind == 'sync_client_state') {
-                    const { uuid, is_force_muted, is_force_deafened, muted, deafened } = data.data;
+                    const { uuid, is_force_muted, is_force_deafened, muted, deafened, producer_id } = data.data.client as ClientState;
 
                     if (uuid == this.uuid) {
                         this.isForceMuted.set(is_force_muted);
@@ -127,6 +143,10 @@ export class LagoonService {
                             client.is_force_muted = is_force_muted;
                             client.is_force_deafened = is_force_deafened;
 
+                            if (!client.producer_id && producer_id) {
+                                client.producer_id = producer_id;
+                                this.consume(client.uuid, producer_id);
+                            }
                             this.clients.set(new Map(clients))
                         }
                     }
@@ -144,7 +164,7 @@ export class LagoonService {
         }
     }
 
-    async add_client(clientState: any) {
+    async add_client(clientState: ClientState) {
         if (!this.clients().has(clientState.uuid)) {
             const client: Client = {
                 volume: 100,
@@ -161,42 +181,44 @@ export class LagoonService {
                 cs.set(clientState.uuid, client);
                 return new Map(cs);
             });
-        }
 
-        const clients = this.clients();
-        const client = clients.get(clientState.uuid);
-        if (client?.producer_id) {
-            let value: any = await this.send_and_receive('consume', { producer_id: clientState.producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
-            if (value) {
-                let { consumer_id, kind, rtp_parameters } = value;
-
-                const consumer = await this.consumers_transport.consume({ id: consumer_id, producerId: clientState.producer_id, kind, rtpParameters: rtp_parameters });
-                if (this.isDeafened()) {
-                    consumer.pause();
-                } else {
-                    consumer.resume();
-                }
-
-                this.clients.update((m) => {
-                    let c = m.get(client.uuid);
-                    if (c) {
-                        c.consumer = consumer;
-                    }
-                    return new Map(m);
-                });
-                client.consumer = consumer;
-
-                const stream = this.audioService.createStream(consumer.track, `lagoon-client-${client.uuid}`);
-                const audio = await this.audioService.createAudioFromStream(stream, `lagoon-client-${client.uuid}`);
-                audio.muted = true;
-                const gain = this.audioService.createGain(`lagoon-client-${client.uuid}`);
-
-                let source = this.audioService.audioContext.createMediaStreamSource(stream);
-                source.connect(gain)
-                gain.connect(this.audioService.contextStreamDestination);
-
-                audio.play().catch(() => { }); // For Chrome Bug
+            if (client.producer_id) {
+                await this.consume(client.uuid, client.producer_id);
             }
+        }
+    }
+
+    async consume(client_uuid: string, producer_id: string) {
+        let value: any = await this.send_and_receive('consume', { producer_id: producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
+        if (value) {
+            let { consumer_id, kind, rtp_parameters } = value;
+
+            const consumer = await this.consumers_transport.consume({ id: consumer_id, producerId: producer_id, kind, rtpParameters: rtp_parameters });
+
+            if (this.isDeafened()) {
+                consumer.pause();
+            } else {
+                consumer.resume();
+            }
+
+            this.clients.update((m) => {
+                let c = m.get(client_uuid);
+                if (c) {
+                    c.consumer = consumer;
+                }
+                return new Map(m);
+            });
+
+            const stream = this.audioService.createStream(consumer.track, `lagoon-client-${client_uuid}`);
+            const audio = await this.audioService.createAudioFromStream(stream, `lagoon-client-${client_uuid}`);
+            audio.muted = true;
+            const gain = this.audioService.createGain(`lagoon-client-${client_uuid}`);
+
+            let source = this.audioService.audioContext.createMediaStreamSource(stream);
+            source.connect(gain)
+            gain.connect(this.audioService.contextStreamDestination);
+
+            audio.play().catch(() => { }); // For Chrome Bug
         }
     }
 
@@ -235,7 +257,7 @@ export class LagoonService {
             });
 
             const clients_data: any = await this.send_and_receive('fetch_clients', {});
-            clients_data.clients.forEach((c: any) => this.add_client(c));
+            clients_data?.clients?.forEach((c: any) => this.add_client(c));
         });
 
 
@@ -322,6 +344,12 @@ export class LagoonService {
     }
 
     public async disconnect() {
+        // `ws.close()` triggers `onclose`, which calls back here: only clean up once.
+        if (this.disconnected) {
+            return;
+        }
+        this.disconnected = true;
+
         this.ws.close();
         document.body.style.animation = 'backgroundAnimation 20s linear infinite';
         if (this.pingInterval) {
