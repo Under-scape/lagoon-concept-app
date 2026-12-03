@@ -1,6 +1,9 @@
 use std::{
     collections::HashMap,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -27,7 +30,7 @@ use crate::{
         config::Config,
         logger::{self, log_info},
     },
-    ws::enums::{WsRequest, WsRequestKind, WsResponse, WsResponseKind},
+    ws::enums::{ClientState, WsRequest, WsRequestKind, WsResponse, WsResponseKind},
 };
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -47,6 +50,7 @@ pub struct Client {
     consumers_transport: Option<WebRtcTransport>,
 
     producer: Option<Producer>,
+    producer_id: Arc<RwLock<Option<ProducerId>>>,
     consumers: Arc<RwLock<HashMap<ProducerId, Consumer>>>,
 
     // Client State
@@ -78,6 +82,7 @@ impl Client {
             producer_transport: None,
 
             producer: None,
+            producer_id: Arc::new(RwLock::new(None)),
             consumers: Arc::new(RwLock::new(HashMap::new())),
 
             is_force_muted: Arc::new(AtomicBool::new(true)),
@@ -129,14 +134,20 @@ impl Client {
                                         self.router.add_client(self.clone()).await;
 
                                         self.send(WsResponse {
-                                            kind: WsResponseKind::Auth { success: true },
+                                            kind: WsResponseKind::Auth {
+                                                success: true,
+                                                uuid: Some(self.uuid.clone()),
+                                            },
                                             transaction_uuid: uuid.clone(),
                                         });
                                         false
                                     } else {
                                         log_info(&format!("Login failed. ({})", self.uuid.clone()));
                                         self.send(WsResponse {
-                                            kind: WsResponseKind::Auth { success: false },
+                                            kind: WsResponseKind::Auth {
+                                                success: false,
+                                                uuid: None,
+                                            },
                                             transaction_uuid: uuid.clone(),
                                         });
                                         true
@@ -263,6 +274,70 @@ impl Client {
                                         true
                                     }
                                 }
+                                WsRequestKind::FetchClients {} => {
+                                    if self.connected {
+                                        let router_clients =
+                                            self.router.clients().read().await.clone();
+
+                                        let mut clients: Vec<ClientState> = vec![];
+                                        for client in router_clients.values() {
+                                            let session = client.session().clone().unwrap();
+                                            clients.push(ClientState {
+                                                display_name: session.display_name().clone(),
+                                                avatar: session.avatar().clone(),
+                                                is_admin: *session.is_admin(),
+                                                producer_id: client.producer_id().read().await.clone(),
+                                                uuid: client.uuid.clone(),
+                                            });
+                                        }
+
+                                        self.send(WsResponse {
+                                            kind: WsResponseKind::FetchClients { clients },
+                                            transaction_uuid: uuid.clone(),
+                                        });
+                                    }
+
+                                    false
+                                }
+                                WsRequestKind::SyncClientState {
+                                    is_muted,
+                                    is_deafened,
+                                } => {
+                                    self.is_muted.store(is_muted, Ordering::Relaxed);
+                                    if let Some(producer) = self.producer.clone() {
+                                        if is_muted {
+                                            let _ = producer.pause().await;
+                                        } else {
+                                            let _ = producer.resume().await;
+                                        }
+                                    }
+                                    self.is_deafened.store(is_deafened, Ordering::Relaxed);
+                                    for c in self.consumers.read().await.values() {
+                                        if is_deafened {
+                                            let _ = c.pause();
+                                        } else {
+                                            let _ = c.resume();
+                                        }
+                                    }
+                                    let router_clients = self.router.clients().read().await.clone();
+                                    for c in router_clients.values() {
+                                        c.send(WsResponse {
+                                            kind: WsResponseKind::SyncClientState {
+                                                uuid: self.uuid.clone(),
+                                                muted: self.is_muted.load(Ordering::Relaxed),
+                                                deafened: self.is_deafened.load(Ordering::Relaxed),
+                                                is_force_muted: self
+                                                    .is_force_muted
+                                                    .load(Ordering::Relaxed),
+                                                is_force_deafened: self
+                                                    .is_force_deafened
+                                                    .load(Ordering::Relaxed),
+                                            },
+                                            transaction_uuid: uuid.clone(),
+                                        });
+                                    }
+                                    false
+                                }
                             };
 
                             if breakable {
@@ -309,7 +384,7 @@ impl Client {
 
             if let Some(producer) = result.ok() {
                 let _ = producer.resume().await;
-                let clients = self.router.clients().read().await;
+                let clients = self.router.clients().read().await.clone();
                 for client in clients.values() {
                     let uuid = Uuid::new_v4().to_string();
                     client.send(WsResponse {
@@ -317,6 +392,12 @@ impl Client {
                         transaction_uuid: uuid,
                     });
                 }
+                if self.is_muted.load(Ordering::Relaxed) {
+                    let _ = producer.pause().await;
+                } else {
+                    let _ = producer.resume().await;
+                }
+                *self.producer_id.write().await = Some(producer.id().clone());
                 self.producer = Some(producer);
                 return true;
             }
@@ -340,7 +421,11 @@ impl Client {
                     .write()
                     .await
                     .insert(producer_id, consumer.clone());
-                let _ = consumer.resume().await;
+                if self.is_deafened.load(Ordering::Relaxed) {
+                    let _ = consumer.pause().await;
+                } else {
+                    let _ = consumer.resume().await;
+                }
                 return Some(consumer);
             }
         }
