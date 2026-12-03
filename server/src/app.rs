@@ -2,7 +2,9 @@ use dotenvy::dotenv;
 use warp::Filter;
 
 use crate::{
-    api, utils::{config::Config, logger::log_info}, ws,
+    api,
+    utils::{config::Config, logger::log_info},
+    ws,
 };
 
 pub struct App {

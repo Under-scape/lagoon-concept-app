@@ -1,8 +1,9 @@
 use warp::{Filter, filters::ws::Ws, reject::Rejection, reply::Reply};
 
-use crate::{utils::config::Config, ws::client::{Client}};
+use crate::{utils::config::Config, ws::client::Client};
 
 pub mod client;
+pub mod enums;
 
 pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::ws()
