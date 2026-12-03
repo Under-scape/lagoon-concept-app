@@ -137,7 +137,7 @@ export class LagoonService {
                     } else {
                         const clients = this.clients();
                         const client = clients.get(uuid);
-                        if (client) {
+                        if (client && this.consumers_transport) {
                             client.deafened = deafened;
                             client.muted = muted;
                             client.is_force_muted = is_force_muted;
@@ -201,14 +201,6 @@ export class LagoonService {
                 consumer.resume();
             }
 
-            this.clients.update((m) => {
-                let c = m.get(client_uuid);
-                if (c) {
-                    c.consumer = consumer;
-                }
-                return new Map(m);
-            });
-
             const stream = this.audioService.createStream(consumer.track, `lagoon-client-${client_uuid}`);
             const audio = await this.audioService.createAudioFromStream(stream, `lagoon-client-${client_uuid}`);
             audio.muted = true;
@@ -219,6 +211,17 @@ export class LagoonService {
             gain.connect(this.audioService.contextStreamDestination);
 
             audio.play().catch(() => { }); // For Chrome Bug
+
+            this.clients.update((m) => {
+                let c = m.get(client_uuid);
+                if (c) {
+                    c.consumer = consumer;
+                } else {
+                    consumer.close();
+                    this.audioService.closeAll(`lagoon-client-${client_uuid}`);
+                }
+                return new Map(m);
+            });
         }
     }
 
