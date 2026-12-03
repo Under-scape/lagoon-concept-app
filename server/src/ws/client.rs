@@ -371,16 +371,6 @@ impl Client {
 
             if let Some(producer) = result.ok() {
                 let _ = producer.resume().await;
-                let clients = self.router.clients().read().await.clone();
-                for client in clients.values() {
-                    let uuid = Uuid::new_v4().to_string();
-                    client.send(WsResponse {
-                        kind: WsResponseKind::SyncClientState {
-                            client: self.get_client_state().await,
-                        },
-                        transaction_uuid: uuid,
-                    });
-                }
                 if self.is_muted.load(Ordering::Relaxed)
                     || self.is_force_muted.load(Ordering::Relaxed)
                 {
