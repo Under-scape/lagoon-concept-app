@@ -1,8 +1,6 @@
 use mediasoup::{
-    transport::TransportId,
-    types::{
-        data_structures::{DtlsParameters, IceCandidate, IceParameters},
-        rtp_parameters::RtpCapabilitiesFinalized,
+    consumer::ConsumerId, producer::ProducerId, transport::TransportId, types::{
+        data_structures::{DtlsParameters, IceCandidate, IceParameters}, rtp_parameters::{MediaKind, RtpCapabilities, RtpCapabilitiesFinalized, RtpParameters},
     },
 };
 use serde::{Deserialize, Serialize};
@@ -10,9 +8,30 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
 pub enum WsRequestKind {
-    Auth { jwt: String },
+    Auth {
+        jwt: String,
+    },
     RtpCapabilities {},
-    CreateTransport { is_producer: bool },
+    CreateTransport {
+        is_producer: bool,
+    },
+    ConnectTransport {
+        is_producer: bool,
+        dtls_parameters: DtlsParameters,
+    },
+    Produce {
+        kind: MediaKind,
+        rtp_parameters: RtpParameters,
+    },
+    FetchClients {},
+    Consume {
+        producer_id: ProducerId,
+        rtp_capabilities: RtpCapabilities,
+    },
+    SyncClientState {
+        is_muted: bool,
+        is_deafened: bool,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -34,6 +53,16 @@ pub enum WsResponseKind {
         is_admin: bool,
         uuid: String,
     },
+    FetchClients {
+        display_name: String,
+        avatar: String,
+        is_admin: bool,
+        uuid: String,
+        producer_id: ProducerId
+    },
+    AddProducerId {
+        id: ProducerId,
+    },
     RemoveClient {
         uuid: String,
     },
@@ -45,6 +74,19 @@ pub enum WsResponseKind {
         ice_parameters: IceParameters,
         ice_candidates: Vec<IceCandidate>,
         dtls_parameters: DtlsParameters,
+    },
+    ConnectTransport {},
+    Produce {
+        id: ProducerId
+    },
+    Consume {
+        consumer_id: ConsumerId,
+        kind: MediaKind,
+        rtp_parameters: RtpParameters,
+    },
+    SyncClientState {
+        is_force_muted: bool,
+        is_force_deafened: bool,
     },
 }
 

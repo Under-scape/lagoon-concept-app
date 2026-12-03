@@ -11,7 +11,8 @@ use getset::Getters;
 use mediasoup::{
     router::{Router, RouterOptions},
     types::rtp_parameters::{
-        MimeTypeAudio, RtpCapabilitiesFinalized, RtpCodecCapability, RtpCodecParametersParameters,
+        MimeTypeAudio, MimeTypeVideo, RtcpFeedback, RtpCapabilitiesFinalized, RtpCodecCapability,
+        RtpCodecParametersParameters,
     },
     webrtc_transport::{WebRtcTransport, WebRtcTransportOptions},
     worker::Worker,
@@ -51,7 +52,46 @@ impl LagoonRouter {
             rtcp_feedback: vec![],
         };
 
-        let router_options = RouterOptions::new(vec![audio_codec]);
+        let video_feedback = || {
+            vec![
+                RtcpFeedback::Nack,
+                RtcpFeedback::NackPli,
+                RtcpFeedback::CcmFir,
+                RtcpFeedback::GoogRemb,
+                RtcpFeedback::TransportCc,
+            ]
+        };
+
+        let vp8_codec = RtpCodecCapability::Video {
+            mime_type: MimeTypeVideo::Vp8,
+            preferred_payload_type: None,
+            clock_rate: NonZeroU32::new(90000).unwrap(),
+            parameters: RtpCodecParametersParameters::default(),
+            rtcp_feedback: video_feedback(),
+        };
+
+        let vp9_codec = RtpCodecCapability::Video {
+            mime_type: MimeTypeVideo::Vp9,
+            preferred_payload_type: None,
+            clock_rate: NonZeroU32::new(90000).unwrap(),
+            parameters: RtpCodecParametersParameters::from([("profile-id", 2u32.into())]),
+            rtcp_feedback: video_feedback(),
+        };
+
+        let h264_codec = RtpCodecCapability::Video {
+            mime_type: MimeTypeVideo::H264,
+            preferred_payload_type: None,
+            clock_rate: NonZeroU32::new(90000).unwrap(),
+            parameters: RtpCodecParametersParameters::from([
+                ("packetization-mode", 1u32.into()),
+                ("profile-level-id", "4d0032".into()),
+                ("level-asymmetry-allowed", 1u32.into()),
+            ]),
+            rtcp_feedback: video_feedback(),
+        };
+
+        let router_options =
+            RouterOptions::new(vec![audio_codec, vp8_codec, vp9_codec, h264_codec]);
         let router = worker.create_router(router_options).await.unwrap();
 
         logger::log_info(&format!(

@@ -1,18 +1,22 @@
 use std::{
     collections::HashMap,
-    sync::{Arc, RwLock, atomic::AtomicBool},
+    sync::{Arc, atomic::AtomicBool},
     time::Duration,
 };
 
 use futures_util::{SinkExt, StreamExt};
 use getset::Getters;
 use mediasoup::{
-    consumer::Consumer,
-    producer::{Producer, ProducerId},
+    consumer::{Consumer, ConsumerOptions},
+    producer::{Producer, ProducerId, ProducerOptions},
     transport::Transport,
-    webrtc_transport::WebRtcTransport,
+    types::rtp_parameters::{MediaKind, RtpCapabilities, RtpParameters},
+    webrtc_transport::{WebRtcTransport, WebRtcTransportRemoteParameters},
 };
-use tokio::{sync::mpsc::UnboundedSender, time::timeout};
+use tokio::{
+    sync::{RwLock, mpsc::UnboundedSender},
+    time::timeout,
+};
 use uuid::Uuid;
 use warp::filters::ws::{Message, WebSocket};
 
@@ -183,6 +187,82 @@ impl Client {
                                         true
                                     }
                                 }
+                                WsRequestKind::ConnectTransport {
+                                    is_producer,
+                                    dtls_parameters,
+                                } => {
+                                    let transport = if is_producer {
+                                        &self.producer_transport
+                                    } else {
+                                        &self.consumers_transport
+                                    };
+
+                                    if let Some(transport) = transport {
+                                        let success = transport
+                                            .connect(WebRtcTransportRemoteParameters {
+                                                dtls_parameters,
+                                            })
+                                            .await;
+
+                                        if !success.is_err() {
+                                            self.send(WsResponse {
+                                                kind: WsResponseKind::ConnectTransport {},
+                                                transaction_uuid: uuid.clone(),
+                                            });
+                                            false
+                                        } else {
+                                            true
+                                        }
+                                    } else {
+                                        false
+                                    }
+                                }
+                                WsRequestKind::Produce {
+                                    kind,
+                                    rtp_parameters,
+                                } => {
+                                    if self.connected {
+                                        let success = self.produce(kind, rtp_parameters).await;
+                                        if let Some(producer) = self.producer.clone()
+                                            && success
+                                        {
+                                            self.send(WsResponse {
+                                                kind: WsResponseKind::Produce { id: producer.id() },
+                                                transaction_uuid: uuid.clone(),
+                                            });
+
+                                            false
+                                        } else {
+                                            true
+                                        }
+                                    } else {
+                                        true
+                                    }
+                                }
+                                WsRequestKind::Consume {
+                                    producer_id,
+                                    rtp_capabilities,
+                                } => {
+                                    if self.connected {
+                                        let consumer =
+                                            self.consume(producer_id, rtp_capabilities).await;
+                                        if let Some(consumer) = consumer {
+                                            self.send(WsResponse {
+                                                kind: WsResponseKind::Consume {
+                                                    consumer_id: consumer.id(),
+                                                    kind: consumer.kind(),
+                                                    rtp_parameters: consumer
+                                                        .rtp_parameters()
+                                                        .clone(),
+                                                },
+                                                transaction_uuid: uuid.clone(),
+                                            });
+                                        }
+                                        false
+                                    } else {
+                                        true
+                                    }
+                                }
                             };
 
                             if breakable {
@@ -217,5 +297,54 @@ impl Client {
         }
 
         false
+    }
+
+    pub async fn produce(&mut self, kind: MediaKind, rtp_parameters: RtpParameters) -> bool {
+        if let Some(transport) = self.producer_transport.clone()
+            && self.producer.is_none()
+        {
+            let result = transport
+                .produce(ProducerOptions::new(kind, rtp_parameters))
+                .await;
+
+            if let Some(producer) = result.ok() {
+                let _ = producer.resume().await;
+                let clients = self.router.clients().read().await;
+                for client in clients.values() {
+                    let uuid = Uuid::new_v4().to_string();
+                    client.send(WsResponse {
+                        kind: WsResponseKind::AddProducerId { id: producer.id() },
+                        transaction_uuid: uuid,
+                    });
+                }
+                self.producer = Some(producer);
+                return true;
+            }
+        }
+
+        false
+    }
+
+    pub async fn consume(
+        &mut self,
+        producer_id: ProducerId,
+        rtp_capabilities: RtpCapabilities,
+    ) -> Option<Consumer> {
+        if let Some(transport) = &self.consumers_transport {
+            let consumer = transport
+                .consume(ConsumerOptions::new(producer_id, rtp_capabilities))
+                .await;
+
+            if let Some(consumer) = consumer.ok() {
+                self.consumers
+                    .write()
+                    .await
+                    .insert(producer_id, consumer.clone());
+                let _ = consumer.resume().await;
+                return Some(consumer);
+            }
+        }
+
+        None
     }
 }
