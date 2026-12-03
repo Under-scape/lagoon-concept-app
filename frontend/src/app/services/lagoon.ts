@@ -29,8 +29,8 @@ export class LagoonService {
 
     // Internal
     public isMuted = signal(false);
-    public isForceMuted = signal(true);
-    public isForceDeafened = signal(true);
+    public isForceMuted = signal(false);
+    public isForceDeafened = signal(false);
     public isDeafened = signal(false);
     public uuid = '';
 
@@ -111,7 +111,7 @@ export class LagoonService {
                         this.audioService.closeAll(`lagoon-client-${client.uuid}`);
                         clients.delete(data.data.uuid);
                     }
-                    this.clients.set(clients);
+                    this.clients.set(new Map(clients));
                 } else if (data.kind == 'sync_client_state') {
                     const { uuid, is_force_muted, is_force_deafened, muted, deafened } = data.data;
 
@@ -126,6 +126,8 @@ export class LagoonService {
                             client.muted = muted;
                             client.is_force_muted = is_force_muted;
                             client.is_force_deafened = is_force_deafened;
+
+                            this.clients.set(new Map(clients))
                         }
                     }
                 }
@@ -157,11 +159,12 @@ export class LagoonService {
             };
             this.clients.update((cs) => {
                 cs.set(clientState.uuid, client);
-                return cs;
+                return new Map(cs);
             });
         }
 
-        const client = this.clients().get(clientState.uuid);
+        const clients = this.clients();
+        const client = clients.get(clientState.uuid);
         if (client?.producer_id) {
             let value: any = await this.send_and_receive('consume', { producer_id: clientState.producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
             if (value) {
@@ -185,6 +188,8 @@ export class LagoonService {
                 gain.connect(this.audioService.contextStreamDestination);
 
                 audio.play().catch(() => { }); // For Chrome Bug
+
+                this.clients.set(new Map(clients));
             }
         }
     }
@@ -307,7 +312,7 @@ export class LagoonService {
             client.volume = parseInt(value);
             this.audioService.setGainTarget(`lagoon-client-${client.uuid}`, client.volume);
         }
-        this.clients.set(clients);
+        this.clients.set(new Map(clients));
     }
 
     public async disconnect() {
