@@ -145,13 +145,15 @@ impl LagoonRouter {
             .insert(client.uuid().clone(), client.clone());
 
         for c in self.clients.read().await.values() {
-            let uuid = Uuid::new_v4().to_string();
-            c.send(WsResponse {
-                kind: WsResponseKind::AddClient {
-                    client: client.get_client_state().await,
-                },
-                transaction_uuid: uuid,
-            });
+            if c.uuid().clone() != client.uuid().clone() {
+                let uuid = Uuid::new_v4().to_string();
+                c.send(WsResponse {
+                    kind: WsResponseKind::AddClient {
+                        client: client.get_client_state().await,
+                    },
+                    transaction_uuid: uuid,
+                });
+            }
         }
     }
 

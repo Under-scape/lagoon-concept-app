@@ -281,7 +281,9 @@ impl Client {
 
                                         let mut clients: Vec<ClientState> = vec![];
                                         for client in router_clients.values() {
-                                            clients.push(client.get_client_state().await);
+                                            if client.uuid().clone() != self.uuid().clone() {
+                                                clients.push(client.get_client_state().await);
+                                            }
                                         }
 
                                         self.send(WsResponse {

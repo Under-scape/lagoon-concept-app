@@ -15,6 +15,7 @@ type Client = {
     deafened: boolean,
     is_force_muted: boolean,
     is_force_deafened: boolean,
+    is_admin: boolean,
     volume: number,
     producer_id?: string,
     consumer?: Consumer
@@ -116,7 +117,7 @@ export class LagoonService {
                 }
 
                 if (data.kind == 'add_client') {
-                    if (this.consumers_transport && data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid)) {
+                    if (this.consumers_transport && data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid) && this.uuid != '') {
                         this.add_client(data.data.client);
                     }
                 } else if (data.kind == 'remove_client') {
@@ -175,7 +176,8 @@ export class LagoonService {
                 is_force_deafened: clientState.is_force_deafened,
                 is_force_muted: clientState.is_force_muted,
                 muted: clientState.muted,
-                uuid: clientState.uuid
+                uuid: clientState.uuid,
+                is_admin: clientState.is_admin
             };
             this.clients.update((cs) => {
                 cs.set(clientState.uuid, client);
@@ -258,7 +260,6 @@ export class LagoonService {
                     errback(Error());
                 }
             });
-
             const clients_data: any = await this.send_and_receive('fetch_clients', {});
             clients_data?.clients?.forEach((c: any) => this.add_client(c));
         });
@@ -299,7 +300,7 @@ export class LagoonService {
 
     public async mute(value: boolean | null = null) {
 
-        if (this.isForceMuted()) {
+        if (this.isForceMuted() || this.isForceDeafened() || this.isDeafened()) {
             return;
         }
 
@@ -329,6 +330,8 @@ export class LagoonService {
 
         if (value) {
             this.clients().forEach((v) => v.consumer?.pause());
+            this.isMuted.set(true);
+            this.producer.pause();
         } else {
             this.clients().forEach((v) => v.consumer?.resume());
         }
