@@ -176,6 +176,14 @@ export class LagoonService {
                 } else {
                     consumer.resume();
                 }
+
+                this.clients.update((m) => {
+                    let c = m.get(client.uuid);
+                    if (c) {
+                        c.consumer = consumer;
+                    }
+                    return new Map(m);
+                });
                 client.consumer = consumer;
 
                 const stream = this.audioService.createStream(consumer.track, `lagoon-client-${client.uuid}`);
@@ -188,8 +196,6 @@ export class LagoonService {
                 gain.connect(this.audioService.contextStreamDestination);
 
                 audio.play().catch(() => { }); // For Chrome Bug
-
-                this.clients.set(new Map(clients));
             }
         }
     }
