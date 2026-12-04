@@ -456,13 +456,17 @@ impl Client {
                     .write()
                     .await
                     .insert(producer_id, consumer.clone());
-                if self.is_deafened.load(Ordering::Relaxed)
-                    || self.is_force_deafened.load(Ordering::Relaxed)
-                {
-                    let _ = consumer.pause().await;
-                } else {
-                    let _ = consumer.resume().await;
+
+                if consumer.kind() == MediaKind::Audio {
+                    if self.is_deafened.load(Ordering::Relaxed)
+                        || self.is_force_deafened.load(Ordering::Relaxed)
+                    {
+                        let _ = consumer.pause().await;
+                    } else {
+                        let _ = consumer.resume().await;
+                    }
                 }
+                
                 return Some(consumer);
             }
         }
