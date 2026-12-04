@@ -36,6 +36,7 @@ docker run -d \
   --name lagoon \
   -p 3030:3030 \
   -p 4000:4000/udp \
+  -p 4000:4000 \
   -e SERVER_PUBLIC_IP=<your public IP> \
   -e HASH_SALT=<random string, 32+ characters> \
   -v ./config.yaml:/app/config.yaml \

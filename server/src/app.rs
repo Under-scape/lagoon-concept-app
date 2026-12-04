@@ -27,7 +27,7 @@ impl App {
 
     pub async fn run(self) {
         let cors = warp::cors()
-            .allow_origin("http://localhost:4200")
+            .allow_any_origin()
             .allow_methods(vec!["GET", "POST", "DELETE"])
             .allow_headers(vec!["X-JWT", "content-type"]);
 
