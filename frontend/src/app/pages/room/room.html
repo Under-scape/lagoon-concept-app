@@ -68,24 +68,6 @@
         </div>
         <div class="div-bar-seperate"></div>
         <div class="div-plugins-container">
-            <!-- <h4>Plugins enable</h4>
-            <div class="div-container-plugins-overflow">
-                <div class="div-plugin">
-                    <div class="div-plugin-container-padding">
-                        <h5>Proximity plugin</h5>
-                        <input type="text" placeholder="Link code">
-                        <p>Code given to you in the game to link your account to the game.</p>
-                    </div>
-
-                </div>
-                <div class="div-plugin">
-                    <div class="div-plugin-container-padding">
-                        <h5>plugin</h5>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis faucibus molestie risus vel
-                            venenatis. Nullam arcu nisl, commodo vel mollis et, suscipit vitae elit. </p>
-                    </div>
-                </div>
-            </div> -->
         </div>
         <div class="div-container-profile">
             <div class="div-profile-view-flex">
@@ -187,7 +169,7 @@
         <div class="div-container-users">
             <div
                 [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
-                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+api.user().avatar+')'">
+                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+api.user().avatar+')'" [id]="'user-icon-'+lagoonService.uuid">
                     <div class="div-attribut"></div>
                 </div>
                 <div class="div-flex-username">
@@ -199,7 +181,7 @@
             </div>
             @for (u of [...lagoonService.clients().values()]; track $index) {
             <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk']">
-                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'">
+                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'" [id]="'user-icon-'+u.uuid">
                     <div class="div-attribut"></div>
                 </div>
                 <div class="div-flex-username">

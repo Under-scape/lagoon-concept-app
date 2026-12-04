@@ -136,6 +136,7 @@ export class LagoonService {
                         clients.delete(data.data.uuid);
                     }
                     this.clients.set(new Map(clients));
+                    setTimeout(() => this.refreshSvg(), 100)
                 } else if (data.kind == 'sync_client_state') {
                     const { uuid, is_force_muted, is_force_deafened, muted, deafened, producer_id, producer_id_screen_share } = data.data.client as ClientState;
 
@@ -155,12 +156,13 @@ export class LagoonService {
                                 client.producer_id = producer_id;
                                 this.consume(client.uuid, producer_id);
                             }
-                            if(!this.has_screen_share() && producer_id_screen_share) {
+                            if (!this.has_screen_share() && producer_id_screen_share) {
                                 this.has_screen_share.set(true);
                                 this.consumer_uuid_screen_share = client.uuid;
                                 this.consume(client.uuid, producer_id_screen_share);
                             } else if (this.has_screen_share() && this.consumer_uuid_screen_share == client.uuid) {
                                 this.close_screen_share();
+                                client.screen_shared = false;
                             }
                             this.clients.set(new Map(clients))
                         }
@@ -200,6 +202,8 @@ export class LagoonService {
                 cs.set(clientState.uuid, client);
                 return new Map(cs);
             });
+
+            setTimeout(() => this.refreshSvg(), 100);
 
             if (client.producer_id) {
                 await this.consume(client.uuid, client.producer_id);
@@ -272,6 +276,7 @@ export class LagoonService {
                     let c = m.get(client_uuid);
                     if (c) {
                         c.screen_shared = true;
+                        this.refreshSvg();
                     } else {
                         this.close_screen_share();
                     }
@@ -365,6 +370,7 @@ export class LagoonService {
                 this.producer_screen_share = await this.producer_transport.produce({ track: stream?.getVideoTracks()[0] });
                 this.producer_screen_share.resume();
                 this.stream_screen_share.set(stream);
+                this.refreshSvg();
             } else {
                 this.close_screen_share();
             }
@@ -387,6 +393,7 @@ export class LagoonService {
         this.consumer_screen_share = undefined;
         this.stream_screen_share()?.getTracks().forEach((t) => t.stop());
         this.stream_screen_share.set(null);
+        this.refreshSvg(true);
     }
 
     public async changeProducerTrack(track: MediaStreamTrack) {
@@ -444,6 +451,65 @@ export class LagoonService {
         this.clients.set(new Map(clients));
     }
 
+
+
+    clamp(v: number, min: number, max: number) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    getAvatar(el: HTMLDivElement) {
+        const r = el.getBoundingClientRect();
+        return {
+            left: { x: r.left, y: r.top + r.height / 2 },
+            right: { x: r.right, y: r.top + r.height / 2 },
+            cx: r.left + r.width / 2
+        };
+    }
+
+    getScreen(cx: number, target: HTMLDivElement, spread: number) {
+        const r = target.getBoundingClientRect();
+        const h = spread / 2;
+
+        return {
+            left: {
+                x: this.clamp(cx - h, r.left, r.right),
+                y: r.bottom
+            },
+            right: {
+                x: this.clamp(cx + h, r.left, r.right),
+                y: r.bottom
+            }
+        };
+    }
+
+    public refreshSvg(force_clean: boolean = false) {
+        const spread = 374;
+        const poly = document.getElementById("poly") as SVGElement | null;
+        const user = [...this.clients().values()].find((c) => c.screen_shared)?.uuid ?? this.uuid;
+        const userIcon = document.getElementById("user-icon-" + user) as HTMLDivElement | null;
+        const screen = document.getElementById("screen") as HTMLDivElement | null;
+
+        if (force_clean && poly) {
+            return poly.setAttribute("points", "");
+        }
+
+        if (poly && userIcon && screen) {
+            if (userIcon && screen && !force_clean) {
+                const a = this.getAvatar(userIcon);
+                const s = this.getScreen(a.cx, screen, spread);
+
+                poly.setAttribute("points",
+                    `${a.left.x},${a.left.y}
+                        ${a.right.x},${a.right.y}
+                        ${s.right.x},${s.right.y}
+                        ${s.left.x},${s.left.y}`
+                );
+            } else {
+                poly.setAttribute("points", "");
+            }
+        }
+    }
+
     public async disconnect() {
         // `ws.close()` triggers `onclose`, which calls back here: only clean up once.
         if (this.disconnected()) {
@@ -461,7 +527,7 @@ export class LagoonService {
         [...this.clients().values()].forEach((c) => {
             try {
                 c.consumer?.close();
-            } catch (error) {}
+            } catch (error) { }
             c.hark_instance?.stop();
             this.audioService.closeAll(`lagoon-client-${c.uuid}`);
         });
@@ -473,7 +539,7 @@ export class LagoonService {
             this.producer?.close();
             this.producer_transport?.close();
             this.consumers_transport?.close();
-        } catch (error) {}
+        } catch (error) { }
         this.producer_transport = undefined;
         this.consumers_transport = undefined;
         this.producer = undefined;

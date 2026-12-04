@@ -9,21 +9,26 @@ import { VideoService } from '../../services/video';
     styleUrl: './room.scss',
     templateUrl: './room.html',
 })
-export class Room implements OnInit, OnDestroy {    
+export class Room implements OnInit, OnDestroy {
     public readonly api = inject(Api);
     public readonly lagoonService = inject(LagoonService);
     public readonly videoService = inject(VideoService);
     private interval: number = 0;
+
+    private resizeHandler = () => this.lagoonService.refreshSvg(!this.lagoonService.has_screen_share());
 
     ngOnInit(): void {
         this.interval = setInterval(async () => {
             if (this.lagoonService.disconnected()) {
                 this.api.room.set((await this.api.get_room()).data);
             }
-        }, 1500);
+        }, 1000);
+
+        window.addEventListener('resize', this.resizeHandler);
     }
 
     ngOnDestroy(): void {
+        window.removeEventListener('resize', this.resizeHandler);
         clearInterval(this.interval);
     }
 
