@@ -22,6 +22,7 @@
     --color-text: #F3F8FF;
     --color-yellow: #FFD901;
     --color-main: #F4911D;
+    --color-hover : rgba(255,255,255,0.1);
 }
 
 *::selection {
@@ -56,10 +57,47 @@ input[type="text"], input[type="password"], input[type="email"] {
     font-style: normal;
     font-weight: 300;
     line-height: normal;
-    opacity: 0.5;
 
-    outline: none;
     height: 39px;
+    border: none;
+    outline: none;
+
+    &::placeholder {
+        opacity: 0.8;
+    }
 
 
+}
+
+button {
+    display: flex;
+    padding: 7.5px;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    align-self: stretch;
+    border-radius: 7.5px;
+    background: var(--color-container);
+   
+    border: none;
+    outline: none;
+
+    color: var(--color-text);
+    text-align: center;
+    font-family: Sora;
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: normal;
+    height: 39px;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--color-hover);
+    }
+
+    &:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
 }
