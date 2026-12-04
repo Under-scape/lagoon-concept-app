@@ -30,7 +30,7 @@ export class AudioService {
         this.contextStreamDestination = this.audioContext.createMediaStreamDestination();
         this.contextAudio = new Audio();
         this.contextAudio.srcObject = this.contextStreamDestination.stream;
-        await this.contextAudio.play().catch(() => {});
+        await this.contextAudio.play().catch(() => { });
         await this.loadDevices();
 
         if (!this.cannotSelectSkinId()) {
@@ -55,28 +55,28 @@ export class AudioService {
     private async loadDevices() {
         if (await this.checkMicroPermission()) {
             this.hasMicroPermission.set(true);
+        }
 
-            const devices = await navigator.mediaDevices.enumerateDevices();
-            const micros = devices.filter((d) => d.kind == 'audioinput');
-            const outputs = devices.filter((d) => d.kind == 'audiooutput');
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const micros = devices.filter((d) => d.kind == 'audioinput');
+        const outputs = devices.filter((d) => d.kind == 'audiooutput');
 
-            if (!micros.some((d) => d.deviceId === this.currentMicrophone())) {
-                this.currentMicrophone.set(micros.find((v) => v.deviceId == 'default')?.deviceId ?? micros[0]?.deviceId ?? "");
-            }
-            this.microphones.set(micros);
-            
-            let outputLost = !outputs.some((d) => d.deviceId === this.currentOuputAudio());
-            if (outputLost) {
-                this.currentOuputAudio.set(outputs.find((v) => v.deviceId == 'default')?.deviceId ?? outputs[0]?.deviceId ?? "");
-            }
-            this.ouputAudios.set(outputs);
+        if (!micros.some((d) => d.deviceId === this.currentMicrophone())) {
+            this.currentMicrophone.set(micros.find((v) => v.deviceId == 'default')?.deviceId ?? micros[0]?.deviceId ?? "");
+        }
+        this.microphones.set(micros);
 
-            const audio = new Audio();
-            this.cannotSelectSkinId.set(!(typeof audio.setSinkId === 'function'));
+        let outputLost = !outputs.some((d) => d.deviceId === this.currentOuputAudio());
+        if (outputLost) {
+            this.currentOuputAudio.set(outputs.find((v) => v.deviceId == 'default')?.deviceId ?? outputs[0]?.deviceId ?? "");
+        }
+        this.ouputAudios.set(outputs);
 
-            if (outputLost) {
-                this.setSpeaker(this.currentOuputAudio());
-            }
+        const audio = new Audio();
+        this.cannotSelectSkinId.set(!(typeof audio.setSinkId === 'function'));
+
+        if (outputLost) {
+            this.setSpeaker(this.currentOuputAudio());
         }
     }
 
@@ -182,7 +182,7 @@ export class AudioService {
             this.audios.delete(id);
         }
     }
-    
+
     // Gain
     createGain(id: string | null = null): GainNode {
         const gain = this.audioContext.createGain();
