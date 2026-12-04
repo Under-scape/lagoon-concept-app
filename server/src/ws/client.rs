@@ -330,7 +330,12 @@ impl Client {
                                 WsRequestKind::SyncClientState {
                                     is_muted,
                                     is_deafened,
+                                    want_stop_screen_share
                                 } => {
+                                    if want_stop_screen_share {
+                                        self.close_screen_share().await;
+                                    }
+
                                     self.is_muted.store(is_muted, Ordering::Relaxed);
                                     if let Some(producer) = self.producer.clone() {
                                         if is_muted || self.is_force_muted.load(Ordering::Relaxed) {
@@ -419,7 +424,9 @@ impl Client {
                         self.producer = Some(producer);
                     }
                     MediaKind::Video => {
-                        self.router.has_screen_share().store(true, Ordering::Relaxed);
+                        self.router
+                            .has_screen_share()
+                            .store(true, Ordering::Relaxed);
                         *self.producer_id_screen_share.write().await = Some(producer.id().clone());
                         self.producer_screen_share = Some(producer);
                     }
@@ -466,12 +473,20 @@ impl Client {
                         let _ = consumer.resume().await;
                     }
                 }
-                
+
                 return Some(consumer);
             }
         }
 
         None
+    }
+
+    pub async fn close_screen_share(&mut self) {
+        *self.producer_id_screen_share.write().await = None;
+        self.producer_screen_share = None;
+        self.router
+            .has_screen_share()
+            .store(false, Ordering::Relaxed);
     }
 
     pub async fn get_client_state(&self) -> ClientState {

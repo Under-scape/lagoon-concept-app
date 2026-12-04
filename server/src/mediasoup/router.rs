@@ -1,6 +1,9 @@
 use std::{
-    collections::HashMap, num::{NonZeroU8, NonZeroU32}, sync::{
-        Arc, atomic::{AtomicBool, AtomicUsize, Ordering}
+    collections::HashMap,
+    num::{NonZeroU8, NonZeroU32},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
 
@@ -35,7 +38,7 @@ pub struct LagoonRouter {
     client_count: Arc<AtomicUsize>,
     clients: Arc<RwLock<HashMap<String, Client>>>,
 
-    has_screen_share: Arc<AtomicBool>
+    has_screen_share: Arc<AtomicBool>,
 }
 
 impl LagoonRouter {
@@ -107,7 +110,7 @@ impl LagoonRouter {
             clients: Arc::new(RwLock::new(HashMap::new())),
             max_connected: *config.max_connected(),
 
-            has_screen_share: Arc::new(AtomicBool::new(false))
+            has_screen_share: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -134,7 +137,8 @@ impl LagoonRouter {
             });
         }
 
-        if client.producer_screen_share().is_some() && self.has_screen_share.load(Ordering::Relaxed) {
+        if client.producer_screen_share().is_some() && self.has_screen_share.load(Ordering::Relaxed)
+        {
             self.has_screen_share.store(false, Ordering::Relaxed);
         }
     }

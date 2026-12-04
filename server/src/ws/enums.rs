@@ -37,6 +37,7 @@ pub enum WsRequestKind {
     SyncClientState {
         is_muted: bool,
         is_deafened: bool,
+        want_stop_screen_share: bool
     },
 }
 
@@ -58,7 +59,7 @@ pub struct ClientState {
     pub is_force_muted: bool,
     pub is_force_deafened: bool,
     pub producer_id: Option<ProducerId>,
-    pub producer_id_screen_share: Option<ProducerId>
+    pub producer_id_screen_share: Option<ProducerId>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -97,7 +98,7 @@ pub enum WsResponseKind {
     },
     SyncClientState {
         client: ClientState,
-    }
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

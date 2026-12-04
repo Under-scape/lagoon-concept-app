@@ -367,6 +367,7 @@ export class LagoonService {
     }
 
     public async closeScreenShare() {
+        if (this.self_sceen_share()) await this.send('sync_client_state', { is_muted: this.isMuted(), is_deafened: this.isDeafened(), want_stop_screen_share: true });;
         this.has_screen_share.set(false);
         this.self_sceen_share.set(false);
         this.producer_screen_share?.close();
@@ -397,7 +398,7 @@ export class LagoonService {
             this.producer.resume();
         }
 
-        this.send('sync_client_state', { is_muted: value, is_deafened: this.isDeafened() });
+        this.send('sync_client_state', { is_muted: value, is_deafened: this.isDeafened(), want_stop_screen_share: false });
         this.isMuted.set(value);
     }
 
