@@ -19,6 +19,25 @@ export class Room implements OnInit, OnDestroy {
 
     private resizeHandler = () => this.lagoonService.refreshSvg(!this.lagoonService.has_screen_share());
 
+
+    private playSoundCtx: AudioContext | null = null;
+
+    private readonly playSoundParams = {
+        masterVolume: 26,
+        bodyVolume: 36,
+        limiter: true,
+        pitchRise: 1,
+        brass: 0.78,
+        click: 0.22,
+        durationMs: 90,
+        fadeInPct: 4,
+        fadeOutPct: 34,
+        clickVolume: 2,
+        clickTone: 2400,
+        clickHardness: 31,
+    };
+
+
     ngOnInit(): void {
         this.interval = setInterval(async () => {
             if (this.lagoonService.disconnected()) {
@@ -52,4 +71,4 @@ export class Room implements OnInit, OnDestroy {
             setTimeout(() => this.copied.set(false), 300);
         }
     }
-}
+} 

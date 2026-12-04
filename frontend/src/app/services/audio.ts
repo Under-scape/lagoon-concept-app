@@ -1,4 +1,5 @@
 import { Service, signal } from '@angular/core';
+import * as Tone from 'tone';
 
 @Service()
 export class AudioService {
@@ -217,5 +218,16 @@ export class AudioService {
             gain.disconnect();
             this.gains.delete(id);
         }
+    }
+
+
+
+
+
+    async playSoundHz(hz: number) {
+        await Tone.start();
+        const oscillator = new Tone.Oscillator(hz, 'sine').toDestination();
+        oscillator.start();
+        setTimeout(() => oscillator.stop(), 500);
     }
 }
