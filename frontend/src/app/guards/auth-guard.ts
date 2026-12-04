@@ -15,8 +15,11 @@ export const AuthGuard: CanActivateFn = async (route, state) => {
     }
 
     try {
-        const r = await api.me(jwt);
+        api.jwt = jwt;
+        const r = await api.get_me();
+        const room = await api.get_room();
         api.user.set(r.data);
+        api.room.set(room.data);
         return true;
     } catch (error) {
         return router.navigateByUrl('/login');

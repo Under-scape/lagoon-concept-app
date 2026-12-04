@@ -2,7 +2,19 @@ import { HttpClient } from '@angular/common/http';
 import { inject, isDevMode, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+export type ClientState = {
+    display_name: string,
+    avatar: string,
+    is_admin: boolean,
+    uuid: string,
+    muted: boolean,
+    deafened: boolean,
+    is_force_muted: boolean,
+    is_force_deafened: boolean,
+    producer_id?: string
+}
 export type User = {id: string, display_name: string, avatar: string, is_admin: boolean};
+export type Room = { clients: ClientState[], name: string, max_connected: number };
 
 @Service()
 export class Api {
@@ -11,6 +23,8 @@ export class Api {
     private readonly api_url = isDevMode() ? 'http://localhost:3030/api' : '/api'
 
     public user = signal<User>({id: '', display_name: '', avatar: '', is_admin: false});
+    public room = signal<Room>({clients: [], name: '', max_connected: 5});
+    public jwt: string = '';
 
     public login(id: string, password: string): Promise<{status: number, data?: {jwt: string}, message?: string}> {
         return firstValueFrom<any>(
@@ -18,9 +32,15 @@ export class Api {
         )
     }
 
-    public me(jwt: string): Promise<{data: User}> {
+    public get_me(): Promise<{data: User}> {
         return firstValueFrom<any>(
-            this.http.get(this.api_url+'/users/me', {headers: {'X-JWT': jwt}})
+            this.http.get(this.api_url+'/users/me', {headers: {'X-JWT': this.jwt}})
         )
-    }   
+    }
+    
+    public get_room(): Promise<{data: Room}> {
+        return firstValueFrom<any>(
+            this.http.get(this.api_url+'/room', {headers: {'X-JWT': this.jwt}})
+        )
+    }
 }

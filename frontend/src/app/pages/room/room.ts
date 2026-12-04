@@ -1,5 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import { Api } from '../../services/api';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Api, Room as APIRoom } from '../../services/api';
 import { LagoonService } from '../../services/lagoon';
 import { VideoService } from '../../services/video';
 
@@ -9,12 +9,25 @@ import { VideoService } from '../../services/video';
     styleUrl: './room.scss',
     templateUrl: './room.html',
 })
-export class Room {
+export class Room implements OnInit, OnDestroy {
 
     public connectedToRoom = signal(false);
     public readonly api = inject(Api);
     public readonly lagoonService = inject(LagoonService);
     public readonly videoService = inject(VideoService);
+    private interval: number = 0;
+
+    ngOnInit(): void {
+        this.interval = setInterval(async () => {
+            if (!this.connectedToRoom()) {
+                this.api.room.set((await this.api.get_room()).data);
+            }
+        }, 1500);
+    }
+
+    ngOnDestroy(): void {
+        clearInterval(this.interval);
+    }
 
     public async connect() {
         await this.lagoonService.init();

@@ -6,6 +6,7 @@ import NoSleep from 'nosleep.js';
 import { AudioService } from './audio';
 import { ErrorService } from './error';
 import { CookieService } from 'ngx-cookie-service';
+import { ClientState } from './api';
 
 type Client = {
     uuid: string,
@@ -20,18 +21,6 @@ type Client = {
     producer_id?: string,
     consumer?: Consumer
 };
-
-type ClientState = {
-    display_name: string,
-    avatar: string,
-    is_admin: boolean,
-    uuid: string,
-    muted: boolean,
-    deafened: boolean,
-    is_force_muted: boolean,
-    is_force_deafened: boolean,
-    producer_id?: string
-}
 
 @Service()
 export class LagoonService {

@@ -15,7 +15,8 @@ export const notAuthGuard: CanActivateFn = async (route, state) => {
     }
 
     try {
-        await api.me(jwt);
+        api.jwt = jwt;
+        await api.get_me();
         return router.navigateByUrl('/');
     } catch (error) {
         cookies.delete('jwt');

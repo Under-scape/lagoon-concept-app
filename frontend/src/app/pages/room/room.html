@@ -1,13 +1,24 @@
 @if (!connectedToRoom()) {
-<button (click)="connect()">
-    Connect to room
-</button>
-<div class="div-profile-view-flex">
-    <div class="div-profile-avatar" [style]="'background: url('+api.user().avatar+')'"></div>
-    <div class="div-flex-username">
-        <h4>{{api.user().display_name}}</h4>
-        @if (api.user().is_admin) {
-        <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+<div class="menu">
+    <h1>
+        {{api.room().name}}
+    </h1>
+    <button (click)="connect()">
+        Connect to room
+    </button>
+    <div class="div-container-users">
+        @for (u of [...api.room().clients]; track $index) {
+        <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted']">
+            <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'">
+                <div class="div-attribut"></div>
+            </div>
+            <div class="div-flex-username">
+                <h4>{{u.display_name}}</h4>
+                @if (u.is_admin) {
+                <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                }
+            </div>
+        </div>
         }
     </div>
 </div>
@@ -21,8 +32,7 @@
         <div class="div-channel-info">
             <div class="div-flex-name-container">
                 <div class="div-flex-name">
-                    <!-- TODO Via API -->
-                    <h3>Lagoon Official #1</h3>
+                    <h3>{{api.room().name}}</h3>
                 </div>
                 <div class="div-btns-container">
                     <!-- TODO Share COPY LINK -->
@@ -54,8 +64,7 @@
             <!-- <p>Official general room for lagoon.</p> -->
             <div class="div-connected-flex">
                 <div class="abs-green-round"></div>
-                <!-- TODO GET MAX USERS -->
-                <p>{{[...lagoonService.clients().values()].length + 1}}/X connected</p>
+                <p>{{[...lagoonService.clients().values()].length + 1}}/{{api.room().max_connected}} connected</p>
             </div>
         </div>
         <div class="div-bar-seperate"></div>
@@ -92,7 +101,8 @@
 
             <div class="div-flex-btns">
                 <!-- TODO For later -->
-                <button (click)="videoService.loaded() ? stopShareScreen() : shareScreen()" class="screenshare info-bulle" data-info-bulle="Screen share">
+                <button (click)="videoService.loaded() ? stopShareScreen() : shareScreen()"
+                    class="screenshare info-bulle" data-info-bulle="Screen share">
                     @if (videoService.loaded()) {
                     <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path
@@ -166,11 +176,11 @@
     </div>
     <div class="div-container-center">
         @if (videoService.loaded()) {
-            <div class="div-container-flex-screen">
-                <div class="screen-div-share" id="screen">
-                    <video autoplay [srcObject]="videoService.stream"></video>
-                </div>
+        <div class="div-container-flex-screen">
+            <div class="screen-div-share" id="screen">
+                <video autoplay [srcObject]="videoService.stream"></video>
             </div>
+        </div>
         }
         <div class="div-container-users">
             <div [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted']">
@@ -197,44 +207,7 @@
                 </div>
             </div>
             }
-            <!-- <div class="div-user">
-                <div class="div-profile-picture" id="avatar1"
-                    style="background: url(./assets/avatars/1728058875.hikarikurisu_23.png);">
-                    <div class="div-attribut"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>Zelflor </h4>
-                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                </div>
-            </div>
-            <div class="div-user cant-ear">
-                <div class="div-profile-picture" id="avatar2"
-                    style="background: url(./assets/avatars/1728059168.hikarikurisu_43.png);">
-                    <div class="div-attribut"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>Username </h4>
-                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                </div>
-            </div>
-            <div class="div-user muted">
-                <div class="div-profile-picture" id="avatar3"
-                    style="background: url(./assets/avatars/1760167859.anhmaru_224.png);">
-                    <div class="div-attribut"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>Username </h4>
-                </div>
-            </div>
-            <div class="div-user guest muted">
-                <div class="div-profile-picture" id="avatar4">
-                    <div class="div-attribut"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>Guest 5168 </h4>
-                </div>
-            </div>
-            <div class="div-user guest talk">
+            <!-- <div class="div-user guest talk">
                 <div class="div-profile-picture" id="avatar4">
                     <div class="div-attribut"></div>
                 </div>

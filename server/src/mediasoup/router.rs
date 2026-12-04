@@ -3,7 +3,7 @@ use std::{
     num::{NonZeroU8, NonZeroU32},
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicUsize}
     },
 };
 
@@ -29,7 +29,8 @@ use crate::{
     },
 };
 
-#[derive(Clone, Getters, Debug)]
+#[derive(Clone, Debug, Getters)]
+#[getset(get = "pub")]
 pub struct Streamer {
     user_uuid: String,
     producer_id: ProducerId,
