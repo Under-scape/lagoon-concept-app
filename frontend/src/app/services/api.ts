@@ -11,7 +11,8 @@ export type ClientState = {
     deafened: boolean,
     is_force_muted: boolean,
     is_force_deafened: boolean,
-    producer_id?: string
+    producer_id?: string,
+    producer_id_screen_share?: string
 }
 export type User = {id: string, display_name: string, avatar: string, is_admin: boolean};
 export type Room = { clients: ClientState[], name: string, max_connected: number };

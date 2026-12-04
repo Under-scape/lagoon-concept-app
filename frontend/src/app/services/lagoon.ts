@@ -1,13 +1,14 @@
 import { inject, isDevMode, Service, Signal, signal } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import { Device } from 'mediasoup-client';
-import { Consumer, Producer, RtpCapabilities, Transport } from 'mediasoup-client/types';
+import { Consumer, MediaKind, Producer, RtpCapabilities, RtpParameters, Transport } from 'mediasoup-client/types';
 import NoSleep from 'nosleep.js';
 import { AudioService } from './audio';
 import { ErrorService } from './error';
 import { CookieService } from 'ngx-cookie-service';
 import { ClientState } from './api';
 import hark from "hark";
+import { VideoService } from './video';
 
 type Client = {
     uuid: string,
@@ -20,9 +21,11 @@ type Client = {
     is_admin: boolean,
     volume: number,
     producer_id?: string,
+    producer_id_screen_share?: string,
     consumer?: Consumer,
     hark_instance?: hark.Harker,
-    speak: boolean
+    speak: boolean,
+    screen_shared: boolean
 };
 
 @Service()
@@ -31,6 +34,7 @@ export class LagoonService {
     private readonly errorService = inject(ErrorService);
     private readonly audioService = inject(AudioService);
     private readonly cookieService = inject(CookieService);
+    private readonly videoService = inject(VideoService);
 
     // Internal
     public isMuted = signal(false);
@@ -48,6 +52,13 @@ export class LagoonService {
     private producer_transport!: Transport;
     private producer!: Producer;
     private consumers_transport!: Transport;
+
+    // ScreenShare
+    private producer_screen_share?: Producer;
+    private consumer_screen_share?: Consumer;
+    public stream_screen_share = signal<null | MediaStream>(null);
+    public has_screen_share = signal(false);
+    public self_sceen_share = signal(false);
 
     private pingInterval: any = null;
 
@@ -118,13 +129,16 @@ export class LagoonService {
                     const clients = this.clients();
                     const client = clients.get(data.data.uuid);
                     if (client) {
+                        if (client.screen_shared) {
+                            this.closeScreenShare();
+                        }
                         client.consumer?.close();
                         this.audioService.closeAll(`lagoon-client-${client.uuid}`);
                         clients.delete(data.data.uuid);
                     }
                     this.clients.set(new Map(clients));
                 } else if (data.kind == 'sync_client_state') {
-                    const { uuid, is_force_muted, is_force_deafened, muted, deafened, producer_id } = data.data.client as ClientState;
+                    const { uuid, is_force_muted, is_force_deafened, muted, deafened, producer_id, producer_id_screen_share } = data.data.client as ClientState;
 
                     if (uuid == this.uuid) {
                         this.isForceMuted.set(is_force_muted);
@@ -141,6 +155,10 @@ export class LagoonService {
                             if (!client.producer_id && producer_id) {
                                 client.producer_id = producer_id;
                                 this.consume(client.uuid, producer_id);
+                            }
+                            if(!this.has_screen_share() && producer_id_screen_share) {
+                                this.has_screen_share.set(true);
+                                this.consume(client.uuid, producer_id_screen_share);
                             }
                             this.clients.set(new Map(clients))
                         }
@@ -164,6 +182,7 @@ export class LagoonService {
             const client: Client = {
                 volume: 100,
                 producer_id: clientState.producer_id,
+                producer_id_screen_share: clientState.producer_id_screen_share,
                 display_name: clientState.display_name,
                 avatar: clientState.avatar,
                 deafened: clientState.deafened,
@@ -172,7 +191,8 @@ export class LagoonService {
                 muted: clientState.muted,
                 uuid: clientState.uuid,
                 is_admin: clientState.is_admin,
-                speak: false
+                speak: false,
+                screen_shared: false
             };
             this.clients.update((cs) => {
                 cs.set(clientState.uuid, client);
@@ -186,59 +206,71 @@ export class LagoonService {
     }
 
     async consume(client_uuid: string, producer_id: string) {
-        let value: any = await this.send_and_receive('consume', { producer_id: producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
+        let value: { consumer_id: string, kind: MediaKind, rtp_parameters: RtpParameters } = await this.send_and_receive('consume', { producer_id: producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
         if (value) {
             let { consumer_id, kind, rtp_parameters } = value;
-
             const consumer = await this.consumers_transport.consume({ id: consumer_id, producerId: producer_id, kind, rtpParameters: rtp_parameters });
 
-            if (this.isDeafened()) {
-                consumer.pause();
-            } else {
-                consumer.resume();
-            }
-
-            const stream = this.audioService.createStream(consumer.track, `lagoon-client-${client_uuid}`);
-            const audio = await this.audioService.createAudioFromStream(stream, `lagoon-client-${client_uuid}`);
-            audio.muted = true;
-            const gain = this.audioService.createGain(`lagoon-client-${client_uuid}`);
-
-            let source = this.audioService.audioContext.createMediaStreamSource(stream);
-            source.connect(gain)
-            gain.connect(this.audioService.contextStreamDestination);
-
-            let hark_instance = hark(stream, {});
-            hark_instance.on('speaking', () => {
-                const clients = this.clients();
-                const client = clients.get(client_uuid);
-                if (client) {
-                    client.speak = true;
-                    this.clients.set(new Map(clients))
-                }
-            });
-            hark_instance.on('stopped_speaking', () => {
-                const clients = this.clients();
-                const client = clients.get(client_uuid);
-                if (client) {
-                    client.speak = false;
-                    this.clients.set(new Map(clients))
-                }
-            });
-
-
-            audio.play().catch(() => { }); // For Chrome Bug
-
-            this.clients.update((m) => {
-                let c = m.get(client_uuid);
-                if (c) {
-                    c.consumer = consumer;
-                    c.hark_instance = hark_instance;
+            if (kind == 'audio') {
+                if (this.isDeafened()) {
+                    consumer.pause();
                 } else {
-                    consumer.close();
-                    this.audioService.closeAll(`lagoon-client-${client_uuid}`);
+                    consumer.resume();
                 }
-                return new Map(m);
-            });
+
+                const stream = this.audioService.createStream(consumer.track, `lagoon-client-${client_uuid}`);
+                const audio = await this.audioService.createAudioFromStream(stream, `lagoon-client-${client_uuid}`);
+                audio.muted = true;
+                const gain = this.audioService.createGain(`lagoon-client-${client_uuid}`);
+
+                let source = this.audioService.audioContext.createMediaStreamSource(stream);
+                source.connect(gain)
+                gain.connect(this.audioService.contextStreamDestination);
+
+                let hark_instance = hark(stream, {});
+                hark_instance.on('speaking', () => {
+                    const clients = this.clients();
+                    const client = clients.get(client_uuid);
+                    if (client) {
+                        client.speak = true;
+                        this.clients.set(new Map(clients))
+                    }
+                });
+                hark_instance.on('stopped_speaking', () => {
+                    const clients = this.clients();
+                    const client = clients.get(client_uuid);
+                    if (client) {
+                        client.speak = false;
+                        this.clients.set(new Map(clients))
+                    }
+                });
+
+                audio.play().catch(() => { }); // For Chrome Bug
+
+                this.clients.update((m) => {
+                    let c = m.get(client_uuid);
+                    if (c) {
+                        c.consumer = consumer;
+                        c.hark_instance = hark_instance;
+                    } else {
+                        consumer.close();
+                        this.audioService.closeAll(`lagoon-client-${client_uuid}`);
+                    }
+                    return new Map(m);
+                });
+            } else {
+                this.consumer_screen_share = consumer;
+                this.stream_screen_share.set(await this.videoService.createStream(consumer.track));
+                this.clients.update((m) => {
+                    let c = m.get(client_uuid);
+                    if (c) {
+                        c.screen_shared = true;
+                    } else {
+                        this.closeScreenShare();
+                    }
+                    return new Map(m);
+                });
+            }
         }
     }
 
@@ -315,6 +347,29 @@ export class LagoonService {
         this.producer = await this.producer_transport.produce({ track });
         this.producer.resume();
         this.noSleep.enable();
+    }
+
+    public async screen_share() {
+        if (!this.has_screen_share()) {
+
+        }
+    }
+
+    public async stop_screen_share() {
+        if (this.self_sceen_share()) {
+            this.closeScreenShare();
+        }
+    }
+
+    public async closeScreenShare() {
+        this.has_screen_share.set(false);
+        this.self_sceen_share.set(false);
+        this.producer_screen_share?.close();
+        this.consumer_screen_share?.close();
+        this.producer_screen_share = undefined;
+        this.consumer_screen_share = undefined;
+        this.stream_screen_share()?.getTracks().forEach((t) => t.stop());
+        this.stream_screen_share.set(null);
     }
 
     public async changeProducerTrack(track: MediaStreamTrack) {

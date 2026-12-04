@@ -51,6 +51,8 @@ pub struct Client {
 
     producer: Option<Producer>,
     producer_id: Arc<RwLock<Option<ProducerId>>>,
+    producer_screen_share: Option<Producer>,
+    producer_id_screen_share: Arc<RwLock<Option<ProducerId>>>,
     consumers: Arc<RwLock<HashMap<ProducerId, Consumer>>>,
 
     // Client State
@@ -83,7 +85,11 @@ impl Client {
 
             producer: None,
             producer_id: Arc::new(RwLock::new(None)),
+
             consumers: Arc::new(RwLock::new(HashMap::new())),
+            
+            producer_screen_share: None,
+            producer_id_screen_share: Arc::new(RwLock::new(None)),
 
             is_force_muted: Arc::new(AtomicBool::new(false)),
             is_force_deafened: Arc::new(AtomicBool::new(false)),
@@ -127,23 +133,22 @@ impl Client {
                             let breakable = match req.kind {
                                 WsRequestKind::Auth { jwt } => {
                                     let session = decode_jwt(self.config.clone(), jwt);
-                                    if let Some(session) = session
-                                        && self.router.clients().read().await.values().len()
-                                            < *self.config.max_connected()
-                                    {
+                                    if let Some(session) = session && self.router.clients().read().await.values().len() < *self.config.max_connected() {
                                         self.session = Some(session);
 
-                                        self.connected = true;
-                                        self.router.add_client(self.clone()).await;
+                                       
+                                            self.connected = true;
+                                            self.router.add_client(self.clone()).await;
 
-                                        self.send(WsResponse {
-                                            kind: WsResponseKind::Auth {
-                                                success: true,
-                                                uuid: Some(self.uuid.clone()),
-                                            },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                        false
+                                            self.send(WsResponse {
+                                                kind: WsResponseKind::Auth {
+                                                    success: true,
+                                                    uuid: Some(self.uuid.clone()),
+                                                },
+                                                transaction_uuid: uuid.clone(),
+                                            });
+                                            false
+                                        
                                     } else {
                                         log_info(&format!("Login failed. ({})", self.uuid.clone()));
                                         self.send(WsResponse {
@@ -438,6 +443,7 @@ impl Client {
             avatar: session.avatar().clone(),
             is_admin: *session.is_admin(),
             producer_id: self.producer_id().read().await.clone(),
+            producer_id_screen_share: self.producer_id_screen_share().read().await.clone(),
             deafened: self.is_deafened().load(Ordering::Relaxed),
             muted: self.is_muted().load(Ordering::Relaxed),
             is_force_deafened: self.is_force_deafened().load(Ordering::Relaxed),

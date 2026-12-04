@@ -38,12 +38,4 @@ export class Room implements OnInit, OnDestroy {
         await this.lagoonService.disconnect();
         this.connectedToRoom.set(false);
     }
-
-    public async shareScreen() {
-        await this.videoService.load();
-    }
-
-    public async stopShareScreen() {
-        await this.videoService.unload();
-    }
 }

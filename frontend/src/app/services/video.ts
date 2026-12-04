@@ -3,26 +3,24 @@ import { Service, signal } from '@angular/core';
 @Service()
 export class VideoService {
 
-    public stream!: MediaStream;
     public canStream = signal<boolean>(true);
-    public loaded = signal<boolean>(false);
 
-    async load() {
+    async screen_share(): Promise<MediaStream | null> {
         try {
-            this.stream = await navigator.mediaDevices.getDisplayMedia({
-                video: true,
-                audio: true
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: true
             });
             this.canStream.set(true);
-            this.loaded.set(true);
+            return stream;
         } catch (error) {
             this.canStream.set(false);
-            this.unload();
+            return null;
         }
     }
 
-    async unload() {
-        this.loaded.set(false);
-        this.stream?.getTracks().forEach((t) => t.stop());
+    async createStream(track: MediaStreamTrack) {
+        const stream = new MediaStream();
+        stream.addTrack(track);
+        return stream;
     }
 }
