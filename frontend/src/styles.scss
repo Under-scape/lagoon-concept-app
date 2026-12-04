@@ -14,12 +14,18 @@
 }
 
 :root {
-    --background-color: #030E1C;
-    --main-color: #F4911D;
+    --color-background: #030E1C;
+    --color-container: rgba(255,255,255,0.05);
+    --color-green: #228E54;
+    --color-red: #DB3333;
+    --color-stroke: #1C2632;
+    --color-text: #F3F8FF;
+    --color-yellow: #FFD901;
+    --color-main: #F4911D;
 }
 
 *::selection {
-    background-color: var(--main-color);
+    background-color: var(--color-main);
     color: white;
 }
 
@@ -27,5 +33,33 @@ body {
     overflow: hidden;
     max-width: 100%;
     max-height: 100dvh;
-    background-color: var(--background-color);
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: 'Sora';
+}
+
+
+input[type="text"], input[type="password"], input[type="email"] {
+    display: flex;
+    padding: 7.5px;
+    align-items: center;
+    gap: 15px;
+    align-self: stretch;
+    border-radius: 7.5px;
+    border: 1px solid var(--color-stroke);
+    background: var(--color-container);
+
+
+    color: var(--color-text);
+    font-family: Sora;
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 300;
+    line-height: normal;
+    opacity: 0.5;
+
+    outline: none;
+    height: 39px;
+
+
 }
