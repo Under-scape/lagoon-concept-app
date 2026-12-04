@@ -377,7 +377,9 @@ export class LagoonService {
             const stream = await this.videoService.screen_share();
             this.self_sceen_share.set(true);
             if (stream) {
-                this.producer_screen_share = await this.producer_transport.produce({ track: stream?.getVideoTracks()[0] });
+                const vTrack = stream?.getVideoTracks()[0];
+                this.producer_screen_share = await this.producer_transport.produce({ track: vTrack });
+                vTrack.addEventListener('ended', () => this.stop_screen_share());
                 this.producer_screen_share.resume();
                 this.stream_screen_share.set(stream);
                 this.refreshSvg();
