@@ -290,6 +290,13 @@ svg.polygon {
                             transform: scale(1);
                         }
 
+                        &.active {
+                            svg {
+                                transition: 300ms linear transform;
+                                transform: scaleY(-1);
+                            }
+                        }
+
                         &:hover {
                             svg {
                                 transition: 300ms linear transform;
@@ -764,29 +771,14 @@ svg.polygon {
 
         .screen-div-share {
             width: 100%;
-            position: relative;
             aspect-ratio: 60 / 33.75;
             border-radius: 0.25rem;
             max-width: 960px;
             border: 0.125rem solid #1C2632;
             background-color: black;
 
-            // &::after {
-            //     content: 'no signal';
-            //     position: absolute;
-            //     user-select: none;
-            //     text-transform: capitalize;
-            //     pointer-events: none;
-            //     left: 50%;
-            //     top: 50%;
-            //     transform: translate(-50%, -50%);
-            //     color: white;
-            //     font-size: 1rem;
-            //     font-family: Sora;
-            //     font-weight: 300;
-            // }
-
             video {
+                position: relative;
                 width: 100%;
                 height: 100%;
             }
@@ -898,12 +890,6 @@ svg.polygon {
     }
 }
 
-
-
-
-
-
-
 .div-right-sidebar-container {
     display: flex;
     padding: 30px;
@@ -915,40 +901,4 @@ svg.polygon {
     border-left: 1px solid rgba(255, 255, 255, 0.25);
     width: 400px;
     max-width: 400px;
-
 }
-
-
-// ! To be replace 
-.div-profile-view-flex {
-            display: flex;
-            align-items: center;
-            gap: 0.625rem;
-            align-self: stretch;
-
-            .div-profile-avatar {
-                width: 4rem;
-                border-radius: 4.188rem;
-                height: 4rem;
-                background-position: center !important;
-                background-size: cover !important;
-            }
-
-            .div-flex-username {
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                gap: 0.313rem;
-
-                h4 {
-                    color: #FFF;
-                    font-family: Sora;
-                    font-size: 0.875rem;
-                    font-style: normal;
-                    font-weight: 400;
-                    line-height: normal;
-
-
-                }
-            }
-        }
