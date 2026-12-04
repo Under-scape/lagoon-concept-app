@@ -87,7 +87,7 @@ impl Client {
             producer_id: Arc::new(RwLock::new(None)),
 
             consumers: Arc::new(RwLock::new(HashMap::new())),
-            
+
             producer_screen_share: None,
             producer_id_screen_share: Arc::new(RwLock::new(None)),
 
@@ -133,22 +133,23 @@ impl Client {
                             let breakable = match req.kind {
                                 WsRequestKind::Auth { jwt } => {
                                     let session = decode_jwt(self.config.clone(), jwt);
-                                    if let Some(session) = session && self.router.clients().read().await.values().len() < *self.config.max_connected() {
+                                    if let Some(session) = session
+                                        && self.router.clients().read().await.values().len()
+                                            < *self.config.max_connected()
+                                    {
                                         self.session = Some(session);
 
-                                       
-                                            self.connected = true;
-                                            self.router.add_client(self.clone()).await;
+                                        self.connected = true;
+                                        self.router.add_client(self.clone()).await;
 
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::Auth {
-                                                    success: true,
-                                                    uuid: Some(self.uuid.clone()),
-                                                },
-                                                transaction_uuid: uuid.clone(),
-                                            });
-                                            false
-                                        
+                                        self.send(WsResponse {
+                                            kind: WsResponseKind::Auth {
+                                                success: true,
+                                                uuid: Some(self.uuid.clone()),
+                                            },
+                                            transaction_uuid: uuid.clone(),
+                                        });
+                                        false
                                     } else {
                                         log_info(&format!("Login failed. ({})", self.uuid.clone()));
                                         self.send(WsResponse {
@@ -241,18 +242,42 @@ impl Client {
                                     rtp_parameters,
                                 } => {
                                     if self.connected {
-                                        let success = self.produce(kind, rtp_parameters).await;
-                                        if let Some(producer) = self.producer.clone()
-                                            && success
+                                        if kind == MediaKind::Video
+                                            && self
+                                                .router
+                                                .has_screen_share()
+                                                .load(Ordering::Relaxed)
                                         {
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::Produce { id: producer.id() },
-                                                transaction_uuid: uuid.clone(),
-                                            });
-
-                                            false
-                                        } else {
                                             true
+                                        } else {
+                                            let success = self.produce(kind, rtp_parameters).await;
+                                            if success {
+                                                let producer = match kind {
+                                                    MediaKind::Audio => {
+                                                        self.producer_id.read().await.clone()
+                                                    }
+                                                    MediaKind::Video => self
+                                                        .producer_id_screen_share
+                                                        .read()
+                                                        .await
+                                                        .clone(),
+                                                };
+
+                                                if let Some(producer_id) = producer {
+                                                    self.send(WsResponse {
+                                                        kind: WsResponseKind::Produce {
+                                                            id: producer_id,
+                                                        },
+                                                        transaction_uuid: uuid.clone(),
+                                                    });
+
+                                                    false
+                                                } else {
+                                                    true
+                                                }
+                                            } else {
+                                                true
+                                            }
                                         }
                                     } else {
                                         true
@@ -381,15 +406,24 @@ impl Client {
 
             if let Some(producer) = result.ok() {
                 let _ = producer.resume().await;
-                if self.is_muted.load(Ordering::Relaxed)
-                    || self.is_force_muted.load(Ordering::Relaxed)
-                {
-                    let _ = producer.pause().await;
-                } else {
-                    let _ = producer.resume().await;
-                }
-                *self.producer_id.write().await = Some(producer.id().clone());
-                self.producer = Some(producer);
+
+                match kind {
+                    MediaKind::Audio => {
+                        if self.is_muted.load(Ordering::Relaxed)
+                            || self.is_force_muted.load(Ordering::Relaxed)
+                        {
+                            let _ = producer.pause().await;
+                        }
+
+                        *self.producer_id.write().await = Some(producer.id().clone());
+                        self.producer = Some(producer);
+                    }
+                    MediaKind::Video => {
+                        self.router.has_screen_share().store(true, Ordering::Relaxed);
+                        *self.producer_id_screen_share.write().await = Some(producer.id().clone());
+                        self.producer_screen_share = Some(producer);
+                    }
+                };
 
                 let state = self.get_client_state().await;
                 for c in self.router.clients().read().await.values() {

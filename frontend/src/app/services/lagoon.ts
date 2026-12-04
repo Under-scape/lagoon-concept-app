@@ -351,7 +351,12 @@ export class LagoonService {
 
     public async screen_share() {
         if (!this.has_screen_share()) {
-
+            this.has_screen_share.set(true);
+            const stream = await this.videoService.screen_share();
+            this.producer_screen_share = await this.producer_transport.produce({ track: stream?.getVideoTracks()[0] });
+            this.producer_screen_share.resume();
+            this.stream_screen_share.set(stream);
+            this.self_sceen_share.set(true);
         }
     }
 
@@ -446,6 +451,7 @@ export class LagoonService {
             c.hark_instance?.stop();
             this.audioService.closeAll(`lagoon-client-${c.uuid}`);
         });
+        this.closeScreenShare();
         this.hark_instance?.stop();
         this.clients.set(new Map());
         this.producer?.close();

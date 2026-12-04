@@ -1,15 +1,11 @@
 use std::{
-    collections::HashMap,
-    num::{NonZeroU8, NonZeroU32},
-    sync::{
-        Arc,
-        atomic::{AtomicUsize}
+    collections::HashMap, num::{NonZeroU8, NonZeroU32}, sync::{
+        Arc, atomic::{AtomicBool, AtomicUsize, Ordering}
     },
 };
 
 use getset::Getters;
 use mediasoup::{
-    producer::ProducerId,
     router::{Router, RouterOptions},
     types::rtp_parameters::{
         MimeTypeAudio, MimeTypeVideo, RtcpFeedback, RtpCapabilitiesFinalized, RtpCodecCapability,
@@ -29,13 +25,6 @@ use crate::{
     },
 };
 
-#[derive(Clone, Debug, Getters)]
-#[getset(get = "pub")]
-pub struct Streamer {
-    user_uuid: String,
-    producer_id: ProducerId,
-}
-
 #[derive(Clone, Getters, Debug)]
 #[getset(get = "pub")]
 pub struct LagoonRouter {
@@ -46,7 +35,7 @@ pub struct LagoonRouter {
     client_count: Arc<AtomicUsize>,
     clients: Arc<RwLock<HashMap<String, Client>>>,
 
-    streamer: Arc<RwLock<Option<Streamer>>>,
+    has_screen_share: Arc<AtomicBool>
 }
 
 impl LagoonRouter {
@@ -118,7 +107,7 @@ impl LagoonRouter {
             clients: Arc::new(RwLock::new(HashMap::new())),
             max_connected: *config.max_connected(),
 
-            streamer: Arc::new(RwLock::new(None)),
+            has_screen_share: Arc::new(AtomicBool::new(false))
         }
     }
 
@@ -143,6 +132,10 @@ impl LagoonRouter {
                 },
                 transaction_uuid: uuid,
             });
+        }
+
+        if client.producer_screen_share().is_some() && self.has_screen_share.load(Ordering::Relaxed) {
+            self.has_screen_share.store(false, Ordering::Relaxed);
         }
     }
 
