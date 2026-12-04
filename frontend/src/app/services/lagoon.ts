@@ -412,7 +412,7 @@ export class LagoonService {
 
     public async mute(value: boolean | null = null) {
 
-        if (this.isForceMuted() || this.isForceDeafened() || this.isDeafened()) {
+        if (this.isForceMuted() || this.isForceDeafened() || this.isDeafened() || (!this.audioService.hasMicroPermission() && !value)) {
             return;
         }
 
