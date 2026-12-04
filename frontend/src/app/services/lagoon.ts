@@ -366,7 +366,7 @@ export class LagoonService {
                 this.producer_screen_share.resume();
                 this.stream_screen_share.set(stream);
             } else {
-                this.disconnect();
+                this.close_screen_share();
             }
         }
     }
