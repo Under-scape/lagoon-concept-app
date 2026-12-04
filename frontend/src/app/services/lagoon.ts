@@ -74,9 +74,6 @@ export class LagoonService {
     async init(): Promise<boolean> {
 
         await this.audioService.load();
-        if (!this.audioService.hasMicroPermission()) {
-            return false;
-        }
 
         return await new Promise((res) => {
             document.body.style.animation = 'backgroundAnimationSpeed 1s linear infinite';
@@ -344,21 +341,32 @@ export class LagoonService {
                 errback(Error());
             }
         });
+        await this.produce();
+    }
 
-        const micro_stream = await this.audioService.getMicrophoneStream();
-        this.audioService.registerMediaStream('lagoon-self-input', micro_stream);
-        this.hark_instance = hark(micro_stream, {});
-        this.hark_instance.on('speaking', () => {
-            this.isSpeak.set(true);
-        });
-        this.hark_instance.on('stopped_speaking', () => {
-            this.isSpeak.set(false);
-        });
+    public async produce() {
+        if (this.producer_transport) {
+            try {
+                const micro_stream = await this.audioService.getMicrophoneStream();
+                this.audioService.registerMediaStream('lagoon-self-input', micro_stream);
+                this.hark_instance = hark(micro_stream, {});
+                this.hark_instance.on('speaking', () => {
+                    this.isSpeak.set(true);
+                });
+                this.hark_instance.on('stopped_speaking', () => {
+                    this.isSpeak.set(false);
+                });
+        
+                const track = micro_stream.getTracks()[0];
+                this.producer = await this.producer_transport.produce({ track });
+                this.producer.resume();
+                this.audioService.hasMicroPermission.set(true);
+            } catch (error) {
+                this.audioService.hasMicroPermission.set(false);
+            }
 
-        const track = micro_stream.getTracks()[0];
-        this.producer = await this.producer_transport.produce({ track });
-        this.producer.resume();
-        this.noSleep.enable();
+            this.noSleep.enable();
+        }
     }
 
     public async screen_share() {

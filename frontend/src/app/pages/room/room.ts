@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Api, Room as APIRoom } from '../../services/api';
 import { LagoonService } from '../../services/lagoon';
 import { VideoService } from '../../services/video';
+import { AudioService } from '../../services/audio';
 
 @Component({
     imports: [],
@@ -13,6 +14,7 @@ export class Room implements OnInit, OnDestroy {
     public readonly api = inject(Api);
     public readonly lagoonService = inject(LagoonService);
     public readonly videoService = inject(VideoService);
+    public readonly audioService = inject(AudioService);
     private interval: number = 0;
 
     private resizeHandler = () => this.lagoonService.refreshSvg(!this.lagoonService.has_screen_share());

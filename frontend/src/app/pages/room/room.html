@@ -111,10 +111,9 @@
                     </svg>
 
                 </button>
-
-                <button (click)="lagoonService.deafen(!lagoonService.isDeafened())" class="headphones info-bulle"
+                <button (click)="!lagoonService.isForceDeafened() ? lagoonService.deafen(!lagoonService.isDeafened()) : null" class="headphones info-bulle"
                     data-info-bulle="Deafen yourself">
-                    @if (lagoonService.isDeafened()) {
+                    @if (lagoonService.isDeafened() || lagoonService.isForceDeafened()) {
                     <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
                         <path
                             d='M1 1L21 21M2 13H5C5.53043 13 6.03914 13.2107 6.41421 13.5858C6.78929 13.9609 7 14.4696 7 15V18C7 18.5304 6.78929 19.0391 6.41421 19.4142C6.03914 19.7893 5.53043 20 5 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V13ZM2 13V11C2 8.61305 2.94821 6.32387 4.63604 4.63604M19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H17C16.4696 20 15.9609 19.7893 15.5858 19.4142C15.2107 19.0391 15 18.5304 15 18V15M8.04194 2.5C8.98428 2.17204 9.9833 2 11 2C13.3869 2 15.6761 2.94821 17.364 4.63604C19.0518 6.32387 20 8.61305 20 11V13M20 13H17.5M20 13V15.5'
@@ -128,9 +127,9 @@
                     </svg>
                     }
                 </button>
-                <button (click)="lagoonService.mute(!lagoonService.isMuted())" class="microphone info-bulle"
+                <button (click)="!lagoonService.isForceMuted() ? lagoonService.mute(!lagoonService.isMuted()) : !audioService.hasMicroPermission() ? lagoonService.produce() : null" class="microphone info-bulle"
                     data-info-bulle="Mute yourself">
-                    @if (lagoonService.isMuted()) {
+                    @if (lagoonService.isMuted() || lagoonService.isForceMuted() || !audioService.hasMicroPermission()) {
                     <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
                         <path
                             d='M1 1L21 21M17.8901 12.23C17.9624 11.824 17.9992 11.4124 18.0001 11V9M3.99976 9V11C3.97942 12.3992 4.37888 13.7723 5.1466 14.9422C5.91431 16.1121 7.01504 17.0251 8.30672 17.5633C9.59839 18.1015 11.0217 18.2402 12.393 17.9616C13.7643 17.6829 15.0206 16.9997 15.9998 16M13.9998 8.33999V3.99999C13.9958 3.32636 13.7651 2.6737 13.345 2.14711C12.9249 1.62053 12.3397 1.25066 11.6838 1.09708C11.0279 0.943495 10.3394 1.01514 9.72921 1.30046C9.11897 1.58579 8.62253 2.06819 8.31982 2.66999M8 8V11C8.00052 11.593 8.17675 12.1725 8.50643 12.6653C8.83611 13.1582 9.30445 13.5423 9.85231 13.7691C10.4002 13.996 11.0029 14.0554 11.5845 13.9399C12.1661 13.8243 12.7005 13.539 13.12 13.12M11 18V21'
