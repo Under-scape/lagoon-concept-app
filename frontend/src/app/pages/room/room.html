@@ -100,9 +100,10 @@
             </div>
 
             <div class="div-flex-btns">
-                <!-- TODO For later -->
-                <button (click)="lagoonService.has_screen_share() ? lagoonService.stop_screen_share() : lagoonService.screen_share()"
-                    class="screenshare info-bulle" data-info-bulle="Screen share" [disabled]="lagoonService.has_screen_share() && !lagoonService.self_sceen_share()">
+                <button
+                    (click)="lagoonService.has_screen_share() ? lagoonService.stop_screen_share() : lagoonService.screen_share()"
+                    class="screenshare info-bulle" data-info-bulle="Screen share"
+                    [disabled]="lagoonService.has_screen_share() && !lagoonService.self_sceen_share()">
                     @if (lagoonService.self_sceen_share()) {
                     <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path
@@ -133,10 +134,10 @@
                 <button (click)="lagoonService.deafen(!lagoonService.isDeafened())" class="headphones info-bulle"
                     data-info-bulle="Deafen yourself">
                     @if (lagoonService.isDeafened()) {
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
                         <path
-                            d="M1 12H4C4.53043 12 5.03914 12.2107 5.41421 12.5858C5.78929 12.9609 6 13.4696 6 14V17C6 17.5304 5.78929 18.0391 5.41421 18.4142C5.03914 18.7893 4.53043 19 4 19H3C2.46957 19 1.96086 18.7893 1.58579 18.4142C1.21071 18.0391 1 17.5304 1 17V10C1 7.61305 1.94821 5.32387 3.63604 3.63604C5.32387 1.94821 7.61305 1 10 1C12.3869 1 14.6761 1.94821 16.364 3.63604C18.0518 5.32387 19 7.61305 19 10V17C19 17.5304 18.7893 18.0391 18.4142 18.4142C18.0391 18.7893 17.5304 19 17 19H16C15.4696 19 14.9609 18.7893 14.5858 18.4142C14.2107 18.0391 14 17.5304 14 17V14C14 13.4696 14.2107 12.9609 14.5858 12.5858C14.9609 12.2107 15.4696 12 16 12H19"
-                            stroke="red" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            d='M1 1L21 21M2 13H5C5.53043 13 6.03914 13.2107 6.41421 13.5858C6.78929 13.9609 7 14.4696 7 15V18C7 18.5304 6.78929 19.0391 6.41421 19.4142C6.03914 19.7893 5.53043 20 5 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V13ZM2 13V11C2 8.61305 2.94821 6.32387 4.63604 4.63604M19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H17C16.4696 20 15.9609 19.7893 15.5858 19.4142C15.2107 19.0391 15 18.5304 15 18V15M8.04194 2.5C8.98428 2.17204 9.9833 2 11 2C13.3869 2 15.6761 2.94821 17.364 4.63604C19.0518 6.32387 20 8.61305 20 11V13M20 13H17.5M20 13V15.5'
+                            stroke='#DB3333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
                     </svg>
                     } @else {
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -149,10 +150,10 @@
                 <button (click)="lagoonService.mute(!lagoonService.isMuted())" class="microphone info-bulle"
                     data-info-bulle="Mute yourself">
                     @if (lagoonService.isMuted()) {
-                    <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
                         <path
-                            d="M1 9V11C1 12.8565 1.7375 14.637 3.05025 15.9497C4.36301 17.2625 6.14348 18 8 18C9.85652 18 11.637 17.2625 12.9497 15.9497C14.2625 14.637 15 12.8565 15 11V9M8 18V21M8 1C7.20435 1 6.44129 1.31607 5.87868 1.87868C5.31607 2.44129 5 3.20435 5 4V11C5 11.7956 5.31607 12.5587 5.87868 13.1213C6.44129 13.6839 7.20435 14 8 14C8.79565 14 9.55871 13.6839 10.1213 13.1213C10.6839 12.5587 11 11.7956 11 11V4C11 3.20435 10.6839 2.44129 10.1213 1.87868C9.55871 1.31607 8.79565 1 8 1Z"
-                            stroke="red" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            d='M1 1L21 21M17.8901 12.23C17.9624 11.824 17.9992 11.4124 18.0001 11V9M3.99976 9V11C3.97942 12.3992 4.37888 13.7723 5.1466 14.9422C5.91431 16.1121 7.01504 17.0251 8.30672 17.5633C9.59839 18.1015 11.0217 18.2402 12.393 17.9616C13.7643 17.6829 15.0206 16.9997 15.9998 16M13.9998 8.33999V3.99999C13.9958 3.32636 13.7651 2.6737 13.345 2.14711C12.9249 1.62053 12.3397 1.25066 11.6838 1.09708C11.0279 0.943495 10.3394 1.01514 9.72921 1.30046C9.11897 1.58579 8.62253 2.06819 8.31982 2.66999M8 8V11C8.00052 11.593 8.17675 12.1725 8.50643 12.6653C8.83611 13.1582 9.30445 13.5423 9.85231 13.7691C10.4002 13.996 11.0029 14.0554 11.5845 13.9399C12.1661 13.8243 12.7005 13.539 13.12 13.12M11 18V21'
+                            stroke='#DB3333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
                     </svg>
                     }@else {
                     <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -179,13 +180,14 @@
         <div class="div-container-flex-screen">
             <div class="screen-div-share" id="screen">
                 @if (lagoonService.stream_screen_share()) {
-                    <video autoplay [srcObject]="lagoonService.stream_screen_share()"></video>
+                <video autoplay [srcObject]="lagoonService.stream_screen_share()"></video>
                 }
             </div>
         </div>
         }
         <div class="div-container-users">
-            <div [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
+            <div
+                [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
                 <div class="div-profile-picture" id="avatar1" [style]="'background: url('+api.user().avatar+')'">
                     <div class="div-attribut"></div>
                 </div>
