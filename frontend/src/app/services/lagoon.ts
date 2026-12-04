@@ -49,9 +49,9 @@ export class LagoonService {
 
     private device!: Device;
     private routerRtpCapabilities!: RtpCapabilities;
-    private producer_transport!: Transport;
-    private producer!: Producer;
-    private consumers_transport!: Transport;
+    private producer_transport?: Transport;
+    private producer?: Producer;
+    private consumers_transport?: Transport;
 
     // ScreenShare
     private producer_screen_share?: Producer;
@@ -64,11 +64,11 @@ export class LagoonService {
 
     public clients = signal<Map<string, Client>>(new Map());
 
-    private promises_ws: { uuid: string, res: any }[] = [];
+    private promises_ws: { uuid: string, res: any, rej: any }[] = [];
 
     private noSleep: NoSleep = new NoSleep();
 
-    private disconnected = false;
+    public disconnected = signal(true);
 
     async init(): Promise<boolean> {
 
@@ -76,8 +76,6 @@ export class LagoonService {
         if (!this.audioService.hasMicroPermission()) {
             return false;
         }
-
-        this.disconnected = false;
 
         return await new Promise((res) => {
             document.body.style.animation = 'backgroundAnimationSpeed 1s linear infinite';
@@ -101,8 +99,8 @@ export class LagoonService {
                 res(true);
             }
 
-            this.ws.onclose = () => {
-                this.disconnect();
+            this.ws.onclose = async () => {
+                await this.disconnect();
                 res(false);
             }
 
@@ -207,7 +205,7 @@ export class LagoonService {
 
     async consume(client_uuid: string, producer_id: string) {
         let value: { consumer_id: string, kind: MediaKind, rtp_parameters: RtpParameters } = await this.send_and_receive('consume', { producer_id: producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
-        if (value) {
+        if (value && this.consumers_transport) {
             let { consumer_id, kind, rtp_parameters } = value;
             const consumer = await this.consumers_transport.consume({ id: consumer_id, producerId: producer_id, kind, rtpParameters: rtp_parameters });
 
@@ -283,8 +281,8 @@ export class LagoonService {
             return null;
         }
 
-        return new Promise((res) => {
-            this.promises_ws.push({ uuid, res });
+        return new Promise((res, rej) => {
+            this.promises_ws.push({ uuid, res, rej });
         });
     }
 
@@ -350,7 +348,7 @@ export class LagoonService {
     }
 
     public async screen_share() {
-        if (!this.has_screen_share()) {
+        if (!this.has_screen_share() && this.producer_transport) {
             this.has_screen_share.set(true);
             const stream = await this.videoService.screen_share();
             this.producer_screen_share = await this.producer_transport.produce({ track: stream?.getVideoTracks()[0] });
@@ -379,7 +377,7 @@ export class LagoonService {
     }
 
     public async changeProducerTrack(track: MediaStreamTrack) {
-        await this.producer.replaceTrack({ track });
+        await this.producer?.replaceTrack({ track });
     }
 
     public async mute(value: boolean | null = null) {
@@ -393,9 +391,9 @@ export class LagoonService {
         }
 
         if (value) {
-            this.producer.pause();
+            this.producer?.pause();
         } else {
-            this.producer.resume();
+            this.producer?.resume();
         }
 
         this.send('sync_client_state', { is_muted: value, is_deafened: this.isDeafened(), want_stop_screen_share: false });
@@ -415,7 +413,7 @@ export class LagoonService {
         if (value) {
             this.clients().forEach((v) => v.consumer?.pause());
             this.isMuted.set(true);
-            this.producer.pause();
+            this.producer?.pause();
         } else {
             this.clients().forEach((v) => v.consumer?.resume());
         }
@@ -435,30 +433,38 @@ export class LagoonService {
 
     public async disconnect() {
         // `ws.close()` triggers `onclose`, which calls back here: only clean up once.
-        if (this.disconnected) {
+        if (this.disconnected()) {
             return;
         }
-        this.disconnected = true;
+        this.disconnected.set(true);
 
         this.ws.close();
         document.body.style.animation = 'backgroundAnimation 20s linear infinite';
         if (this.pingInterval) {
             clearInterval(this.pingInterval);
         }
-        this.promises_ws.forEach((v) => v.res(null));
+        this.promises_ws.forEach((v) => v.rej("disconnected"));
         this.promises_ws = [];
         [...this.clients().values()].forEach((c) => {
-            c.consumer?.close();
+            try {
+                c.consumer?.close();
+            } catch (error) {}
             c.hark_instance?.stop();
             this.audioService.closeAll(`lagoon-client-${c.uuid}`);
         });
         this.closeScreenShare();
         this.hark_instance?.stop();
         this.clients.set(new Map());
-        this.producer?.close();
         this.audioService.closeMediaStream('lagoon-self-input')
-        this.producer_transport?.close();
-        this.consumers_transport?.close();
+        try {
+            this.producer?.close();
+            this.producer_transport?.close();
+            this.consumers_transport?.close();
+        } catch (error) {}
+        this.producer_transport = undefined;
+        this.consumers_transport = undefined;
+        this.producer = undefined;
+
         this.noSleep.disable();
         this.audioService.unload();
     }

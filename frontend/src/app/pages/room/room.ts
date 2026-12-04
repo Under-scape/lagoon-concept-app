@@ -9,9 +9,7 @@ import { VideoService } from '../../services/video';
     styleUrl: './room.scss',
     templateUrl: './room.html',
 })
-export class Room implements OnInit, OnDestroy {
-
-    public connectedToRoom = signal(false);
+export class Room implements OnInit, OnDestroy {    
     public readonly api = inject(Api);
     public readonly lagoonService = inject(LagoonService);
     public readonly videoService = inject(VideoService);
@@ -19,7 +17,7 @@ export class Room implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.interval = setInterval(async () => {
-            if (!this.connectedToRoom()) {
+            if (this.lagoonService.disconnected()) {
                 this.api.room.set((await this.api.get_room()).data);
             }
         }, 1500);
@@ -30,12 +28,10 @@ export class Room implements OnInit, OnDestroy {
     }
 
     public async connect() {
-        await this.lagoonService.init();
-        this.connectedToRoom.set(true);
+        this.lagoonService.disconnected.set(!await this.lagoonService.init());
     }
 
     public async disconnect() {
         await this.lagoonService.disconnect();
-        this.connectedToRoom.set(false);
     }
 }

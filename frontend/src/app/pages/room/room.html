@@ -1,4 +1,4 @@
-@if (!connectedToRoom()) {
+@if (lagoonService.disconnected()) {
 <div class="menu">
     <h1>
         {{api.room().name}}
