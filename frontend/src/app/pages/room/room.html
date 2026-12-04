@@ -86,7 +86,7 @@
 
                 <div class="div-flex-btns">
                     <button
-                        (mouseenter)="playSound(80)"
+                        (mouseenter)="audioService.playSoundHz(80)"
                         (click)="lagoonService.has_screen_share() ? lagoonService.stop_screen_share() : lagoonService.screen_share()"
                         class="screenshare info-bulle" data-info-bulle="Screen share"
                         [disabled]="lagoonService.has_screen_share() && !lagoonService.self_sceen_share()">
