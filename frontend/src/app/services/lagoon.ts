@@ -1,4 +1,4 @@
-import { inject, isDevMode, Service, signal } from '@angular/core';
+import { inject, isDevMode, Service, Signal, signal } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import { Device } from 'mediasoup-client';
 import { Consumer, Producer, RtpCapabilities, Transport } from 'mediasoup-client/types';
@@ -7,6 +7,7 @@ import { AudioService } from './audio';
 import { ErrorService } from './error';
 import { CookieService } from 'ngx-cookie-service';
 import { ClientState } from './api';
+import hark from "hark";
 
 type Client = {
     uuid: string,
@@ -19,7 +20,9 @@ type Client = {
     is_admin: boolean,
     volume: number,
     producer_id?: string,
-    consumer?: Consumer
+    consumer?: Consumer,
+    hark_instance?: hark.Harker,
+    speak: boolean
 };
 
 @Service()
@@ -34,7 +37,9 @@ export class LagoonService {
     public isForceMuted = signal(false);
     public isForceDeafened = signal(false);
     public isDeafened = signal(false);
+    public isSpeak = signal(false);
     public uuid = '';
+    private hark_instance?: hark.Harker;
 
     private ws!: WebSocket;
 
@@ -166,7 +171,8 @@ export class LagoonService {
                 is_force_muted: clientState.is_force_muted,
                 muted: clientState.muted,
                 uuid: clientState.uuid,
-                is_admin: clientState.is_admin
+                is_admin: clientState.is_admin,
+                speak: false
             };
             this.clients.update((cs) => {
                 cs.set(clientState.uuid, client);
@@ -201,12 +207,32 @@ export class LagoonService {
             source.connect(gain)
             gain.connect(this.audioService.contextStreamDestination);
 
+            let hark_instance = hark(stream, {});
+            hark_instance.on('speaking', () => {
+                const clients = this.clients();
+                const client = clients.get(client_uuid);
+                if (client) {
+                    client.speak = true;
+                    this.clients.set(new Map(clients))
+                }
+            });
+            hark_instance.on('stopped_speaking', () => {
+                const clients = this.clients();
+                const client = clients.get(client_uuid);
+                if (client) {
+                    client.speak = false;
+                    this.clients.set(new Map(clients))
+                }
+            });
+
+
             audio.play().catch(() => { }); // For Chrome Bug
 
             this.clients.update((m) => {
                 let c = m.get(client_uuid);
                 if (c) {
                     c.consumer = consumer;
+                    c.hark_instance = hark_instance;
                 } else {
                     consumer.close();
                     this.audioService.closeAll(`lagoon-client-${client_uuid}`);
@@ -277,6 +303,14 @@ export class LagoonService {
 
         const micro_stream = await this.audioService.getMicrophoneStream();
         this.audioService.registerMediaStream('lagoon-self-input', micro_stream);
+        this.hark_instance = hark(micro_stream, {});
+        this.hark_instance.on('speaking', () => {
+            this.isSpeak.set(true);
+        });
+        this.hark_instance.on('stopped_speaking', () => {
+            this.isSpeak.set(false);
+        });
+
         const track = micro_stream.getTracks()[0];
         this.producer = await this.producer_transport.produce({ track });
         this.producer.resume();
@@ -354,8 +388,10 @@ export class LagoonService {
         this.promises_ws = [];
         [...this.clients().values()].forEach((c) => {
             c.consumer?.close();
+            c.hark_instance?.stop();
             this.audioService.closeAll(`lagoon-client-${c.uuid}`);
         });
+        this.hark_instance?.stop();
         this.clients.set(new Map());
         this.producer?.close();
         this.audioService.closeMediaStream('lagoon-self-input')

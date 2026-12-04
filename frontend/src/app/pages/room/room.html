@@ -183,7 +183,7 @@
         </div>
         }
         <div class="div-container-users">
-            <div [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted']">
+            <div [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
                 <div class="div-profile-picture" id="avatar1" [style]="'background: url('+api.user().avatar+')'">
                     <div class="div-attribut"></div>
                 </div>
@@ -195,7 +195,7 @@
                 </div>
             </div>
             @for (u of [...lagoonService.clients().values()]; track $index) {
-            <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted']">
+            <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk']">
                 <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'">
                     <div class="div-attribut"></div>
                 </div>
@@ -207,14 +207,6 @@
                 </div>
             </div>
             }
-            <!-- <div class="div-user guest talk">
-                <div class="div-profile-picture" id="avatar4">
-                    <div class="div-attribut"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>Guest 1268 </h4>
-                </div>
-            </div> -->
         </div>
     </div>
     <div class="div-right-sidebar-container">
