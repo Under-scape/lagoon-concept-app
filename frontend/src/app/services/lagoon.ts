@@ -361,8 +361,10 @@ export class LagoonService {
                 this.producer = await this.producer_transport.produce({ track });
                 this.producer.resume();
                 this.audioService.hasMicroPermission.set(true);
+                this.mute(false);
             } catch (error) {
                 this.audioService.hasMicroPermission.set(false);
+                this.mute(true);
             }
 
             this.noSleep.enable();
