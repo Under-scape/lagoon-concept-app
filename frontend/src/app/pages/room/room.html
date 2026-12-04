@@ -36,7 +36,7 @@
                         <h3>{{api.room().name}}</h3>
                     </div>
                     <div class="div-btns-container">
-                        <button (click)="copyLink()" [class]="['share', 'info-bulle', copied() && 'active']"
+                        <button (mouseenter)="audioService.playSoundHz(80)" (click)="copyLink()" [class]="['share', 'info-bulle', copied() && 'active']"
                             data-info-bulle="Share">
                             <svg width="20" height="22" viewBox="0 0 20 22" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
@@ -48,7 +48,7 @@
                         </button>
                         <!-- TODO For Admin -->
                         @if (api.user().is_admin) {
-                        <button class="settings info-bulle" data-info-bulle="Settings">
+                        <button class="settings info-bulle" data-info-bulle="Settings" (mouseenter)="audioService.playSoundHz(120)">
 
                             <svg width="21" height="22" viewBox="0 0 21 22" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
@@ -74,7 +74,7 @@
             <div class="div-plugins-container">
             </div>
             <div class="div-container-profile">
-                <div class="div-profile-view-flex">
+                <div class="div-profile-view-flex" (mouseenter)="audioService.playSoundHz(60)" >
                     <div class="div-profile-avatar" [style]="'background: url('+api.user().avatar+')'"></div>
                     <div class="div-flex-username">
                         <h4>{{api.user().display_name}}</h4>
@@ -83,7 +83,7 @@
                         }
                     </div>
                 </div>
-
+                <div class="div-bar-seperate"></div>
                 <div class="div-flex-btns">
                     <button
                         (mouseenter)="audioService.playSoundHz(80)"

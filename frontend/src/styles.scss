@@ -97,7 +97,10 @@ button {
     }
 
     &:disabled {
-        opacity: .5;
+        opacity: 1;
+        svg , p, #text{
+            opacity: .5;
+        }
         cursor: not-allowed;
     }
 }

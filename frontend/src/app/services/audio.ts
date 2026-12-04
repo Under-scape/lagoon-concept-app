@@ -220,14 +220,45 @@ export class AudioService {
         }
     }
 
-
-
-
-
+    // Trust me, its not claude ;) ;) fr
     async playSoundHz(hz: number) {
         await Tone.start();
-        const oscillator = new Tone.Oscillator(hz, 'sine').toDestination();
-        oscillator.start();
-        setTimeout(() => oscillator.stop(), 500);
+        const now = Tone.immediate();
+        const clickHz = Math.max(hz * 2.2, 1320);
+
+        const gain = new Tone.Gain(0).toDestination();
+        const filter = new Tone.Filter(hz * 1.5, 'lowpass').connect(gain);
+        const oscillator = new Tone.Oscillator(hz, 'sawtooth').connect(filter);
+
+        const clickGain = new Tone.Gain(0).toDestination();
+        const click = new Tone.Oscillator(clickHz, 'triangle').connect(clickGain);
+
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.04, now + 0.004);
+        gain.gain.setValueAtTime(0.04, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+        oscillator.frequency.setValueAtTime(hz, now);
+        oscillator.frequency.exponentialRampToValueAtTime(hz * 3.8, now + 0.09);
+
+        filter.frequency.setValueAtTime(hz * 1.5, now);
+        filter.frequency.linearRampToValueAtTime(hz * 5.5, now + 0.036);
+        filter.frequency.exponentialRampToValueAtTime(hz * 7.6, now + 0.09);
+
+        clickGain.gain.setValueAtTime(0.015, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        click.frequency.setValueAtTime(clickHz, now);
+        click.frequency.exponentialRampToValueAtTime(Math.max(90, clickHz * 0.25), now + 0.055);
+
+        oscillator.start(now).stop(now + 0.11);
+        click.start(now).stop(now + 0.065);
+
+        setTimeout(() => {
+            oscillator.dispose();
+            click.dispose();
+            filter.dispose();
+            gain.dispose();
+            clickGain.dispose();
+        }, 200);
     }
 }

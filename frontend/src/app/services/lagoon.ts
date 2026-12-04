@@ -157,7 +157,7 @@ export class LagoonService {
                                 this.has_screen_share.set(true);
                                 this.consumer_uuid_screen_share = client.uuid;
                                 this.consume(client.uuid, producer_id_screen_share);
-                            } else if (this.has_screen_share() && this.consumer_uuid_screen_share == client.uuid) {
+                            } else if (this.has_screen_share() && this.consumer_uuid_screen_share == client.uuid && !producer_id_screen_share) {
                                 this.close_screen_share();
                                 client.screen_shared = false;
                             }
@@ -403,6 +403,7 @@ export class LagoonService {
         this.consumer_screen_share?.close();
         this.producer_screen_share = undefined;
         this.consumer_screen_share = undefined;
+        this.consumer_uuid_screen_share = '';
         this.stream_screen_share()?.getTracks().forEach((t) => t.stop());
         this.stream_screen_share.set(null);
         this.refreshSvg(true);
@@ -449,7 +450,7 @@ export class LagoonService {
         } else {
             this.clients().forEach((v) => v.consumer?.resume());
         }
-        this.send('sync_client_state', { is_muted: this.isMuted(), is_deafened: value });
+        this.send('sync_client_state', { is_muted: this.isMuted(), is_deafened: value, want_stop_screen_share: false });
         this.isDeafened.set(value);
     }
 
