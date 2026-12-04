@@ -1,6 +1,3 @@
-> [!WARNING]
-> This README is a work in progress and is not complete yet. Some sections (configuration, Docker options) are still missing details and may change.
-
 <div align="center">
 <img src="/assets/lagoon.png">
 <h1>Lagoon</h1>
@@ -123,9 +120,6 @@ Each user is declared as a key under `users` (e.g. `admin` above), which is the 
 To add or remove a user, edit the file and restart Lagoon.
 
 ## 🔄 How it works
-
-> [!NOTE]
-> Parts of this flow are still being implemented, see `PLAN.md`.
 
 ### First visit (not logged in)
 
