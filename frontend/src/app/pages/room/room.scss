@@ -208,6 +208,7 @@ svg.polygon {
     border-right: 1px solid rgba(255, 255, 255, 0.25);
     width: 400px;
     max-width: 400px;
+    height: 100dvh;
 
     .div-header-text-flex {
         display: flex;
@@ -760,6 +761,7 @@ svg.polygon {
     align-items: flex-start;
     flex: 1 0 0;
     align-self: stretch;
+    height: 100dvh;
 
     .div-container-flex-screen {
         display: flex;
