@@ -10,6 +10,8 @@ use crate::{
 #[derive(Serialize, Debug)]
 struct Room {
     clients: Vec<ClientState>,
+    name: String,
+    max_connected: usize,
 }
 
 pub fn route(
@@ -35,7 +37,7 @@ pub fn route(
                             }
 
                             let reply = warp::reply::json(
-                                &json!({"status": 200, "data": Room { clients }}),
+                                &json!({"status": 200, "data": Room { clients, name: router.name().clone(), max_connected: *router.max_connected() }}),
                             );
                             warp::reply::with_status(reply, warp::http::StatusCode::OK)
                         } else {

@@ -127,7 +127,10 @@ impl Client {
                             let breakable = match req.kind {
                                 WsRequestKind::Auth { jwt } => {
                                     let session = decode_jwt(self.config.clone(), jwt);
-                                    if let Some(session) = session {
+                                    if let Some(session) = session
+                                        && self.router.clients().read().await.values().len()
+                                            < *self.config.max_connected()
+                                    {
                                         self.session = Some(session);
 
                                         self.connected = true;

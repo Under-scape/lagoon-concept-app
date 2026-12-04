@@ -9,6 +9,7 @@ use std::{
 
 use getset::Getters;
 use mediasoup::{
+    producer::ProducerId,
     router::{Router, RouterOptions},
     types::rtp_parameters::{
         MimeTypeAudio, MimeTypeVideo, RtcpFeedback, RtpCapabilitiesFinalized, RtpCodecCapability,
@@ -29,13 +30,22 @@ use crate::{
 };
 
 #[derive(Clone, Getters, Debug)]
+pub struct Streamer {
+    user_uuid: String,
+    producer_id: ProducerId,
+}
+
+#[derive(Clone, Getters, Debug)]
 #[getset(get = "pub")]
 pub struct LagoonRouter {
     router: Router,
     name: String,
+    max_connected: usize,
     config: Config,
     client_count: Arc<AtomicUsize>,
     clients: Arc<RwLock<HashMap<String, Client>>>,
+
+    streamer: Arc<RwLock<Option<Streamer>>>,
 }
 
 impl LagoonRouter {
@@ -105,6 +115,9 @@ impl LagoonRouter {
             config: config.clone(),
             client_count: Arc::new(AtomicUsize::new(0)),
             clients: Arc::new(RwLock::new(HashMap::new())),
+            max_connected: *config.max_connected(),
+
+            streamer: Arc::new(RwLock::new(None)),
         }
     }
 
@@ -119,7 +132,6 @@ impl LagoonRouter {
             session.display_name()
         ));
 
-        self.client_count.fetch_sub(1, Ordering::Relaxed);
         self.clients.write().await.remove(client.uuid());
 
         for c in self.clients.read().await.values() {

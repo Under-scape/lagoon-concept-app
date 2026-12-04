@@ -30,6 +30,7 @@ pub struct Config {
     webrtc_server_port: u16,
     channel_name: String,
     protocol_mode: String,
+    max_connected: usize,
 
     yaml_config: YamlConfig,
 }
@@ -44,6 +45,9 @@ impl Config {
 
         let api_port = var("API_PORT").unwrap_or(String::from("3030"));
         let api_port: u16 = api_port.parse().unwrap_or(3030);
+
+        let max_connected = var("MAX_CONNECTED").unwrap_or(String::from("5"));
+        let max_connected: usize = max_connected.parse().unwrap_or(5);
 
         let webrtc_server_port = var("WEBRTC_PORT").unwrap_or(String::from("4000"));
         let webrtc_server_port: u16 = webrtc_server_port.parse().unwrap_or(4000);
@@ -81,6 +85,7 @@ impl Config {
             webrtc_server_port,
             channel_name,
             protocol_mode,
+            max_connected,
 
             yaml_config,
         }
