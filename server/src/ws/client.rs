@@ -330,7 +330,7 @@ impl Client {
                                 WsRequestKind::SyncClientState {
                                     is_muted,
                                     is_deafened,
-                                    want_stop_screen_share
+                                    want_stop_screen_share,
                                 } => {
                                     if want_stop_screen_share {
                                         self.close_screen_share().await;
@@ -402,49 +402,51 @@ impl Client {
     }
 
     pub async fn produce(&mut self, kind: MediaKind, rtp_parameters: RtpParameters) -> bool {
-        if let Some(transport) = self.producer_transport.clone()
-            && self.producer.is_none()
-        {
-            let result = transport
-                .produce(ProducerOptions::new(kind, rtp_parameters))
-                .await;
+        if let Some(transport) = self.producer_transport.clone() {
+            if (self.producer.is_none() && kind == MediaKind::Audio)
+                || (self.producer_screen_share.is_none() && kind == MediaKind::Video)
+            {
+                let result = transport
+                    .produce(ProducerOptions::new(kind, rtp_parameters))
+                    .await;
 
-            if let Some(producer) = result.ok() {
-                let _ = producer.resume().await;
+                if let Some(producer) = result.ok() {
+                    let _ = producer.resume().await;
 
-                match kind {
-                    MediaKind::Audio => {
-                        if self.is_muted.load(Ordering::Relaxed)
-                            || self.is_force_muted.load(Ordering::Relaxed)
-                        {
-                            let _ = producer.pause().await;
+                    match kind {
+                        MediaKind::Audio => {
+                            if self.is_muted.load(Ordering::Relaxed)
+                                || self.is_force_muted.load(Ordering::Relaxed)
+                            {
+                                let _ = producer.pause().await;
+                            }
+
+                            *self.producer_id.write().await = Some(producer.id().clone());
+                            self.producer = Some(producer);
                         }
+                        MediaKind::Video => {
+                            self.router
+                                .has_screen_share()
+                                .store(true, Ordering::Relaxed);
+                            *self.producer_id_screen_share.write().await =
+                                Some(producer.id().clone());
+                            self.producer_screen_share = Some(producer);
+                        }
+                    };
 
-                        *self.producer_id.write().await = Some(producer.id().clone());
-                        self.producer = Some(producer);
+                    let state = self.get_client_state().await;
+                    for c in self.router.clients().read().await.values() {
+                        c.send(WsResponse {
+                            kind: WsResponseKind::SyncClientState {
+                                client: state.clone(),
+                            },
+                            transaction_uuid: Uuid::new_v4().to_string(),
+                        });
                     }
-                    MediaKind::Video => {
-                        self.router
-                            .has_screen_share()
-                            .store(true, Ordering::Relaxed);
-                        *self.producer_id_screen_share.write().await = Some(producer.id().clone());
-                        self.producer_screen_share = Some(producer);
-                    }
-                };
-
-                let state = self.get_client_state().await;
-                for c in self.router.clients().read().await.values() {
-                    c.send(WsResponse {
-                        kind: WsResponseKind::SyncClientState {
-                            client: state.clone(),
-                        },
-                        transaction_uuid: Uuid::new_v4().to_string(),
-                    });
+                    return true;
                 }
-                return true;
             }
         }
-
         false
     }
 

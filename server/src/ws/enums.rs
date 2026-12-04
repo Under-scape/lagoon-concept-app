@@ -37,7 +37,7 @@ pub enum WsRequestKind {
     SyncClientState {
         is_muted: bool,
         is_deafened: bool,
-        want_stop_screen_share: bool
+        want_stop_screen_share: bool,
     },
 }
 
