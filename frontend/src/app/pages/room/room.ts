@@ -34,4 +34,9 @@ export class Room implements OnInit, OnDestroy {
     public async disconnect() {
         await this.lagoonService.disconnect();
     }
+
+    public copyLink() {
+        const link = window.location.toString();
+        navigator.clipboard.writeText(link);
+    }
 }
