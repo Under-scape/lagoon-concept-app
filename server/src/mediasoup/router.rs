@@ -143,7 +143,7 @@ impl LagoonRouter {
         }
     }
 
-    pub async fn add_client(&self, client: Client) {
+    pub async fn addClient(&self, client: Client) {
         let session = client.session().clone().unwrap();
         logger::log_info(&format!(
             "Client #{} has logged in.",

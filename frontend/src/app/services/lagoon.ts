@@ -81,7 +81,7 @@ export class LagoonService {
             this.ws = new WebSocket(isDevMode() ? 'ws://localhost:3030/ws' : '/ws');
 
             this.ws.onopen = async () => {
-                const auth = await this.send_and_receive('auth', { jwt: this.cookieService.get('jwt') });
+                const auth = await this.sendAndReceive('auth', { jwt: this.cookieService.get('jwt') });
 
                 if (!auth?.success) {
                     res(false);
@@ -90,7 +90,7 @@ export class LagoonService {
                 this.uuid = auth.uuid;
 
                 this.device = new Device();
-                this.send_and_receive('rtp_capabilities', {}).then((r: any) => this.init_mediasoup(r));
+                this.sendAndReceive('rtp_capabilities', {}).then((r: any) => this.initMediasoup(r));
                 this.pingInterval = setInterval(() => {
                     this.send('ping', {});
                 }, 20000);
@@ -117,17 +117,17 @@ export class LagoonService {
                     return;
                 }
 
-                if (data.kind == 'add_client') {
+                if (data.kind == 'addClient') {
                     if (this.consumers_transport && data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid) && this.uuid != '') {
                         this.audioService.playSoundHz(200, 0.5);
-                        this.add_client(data.data.client);
+                        this.addClient(data.data.client);
                     }
                 } else if (data.kind == 'remove_client') {
                     const clients = this.clients();
                     const client = clients.get(data.data.uuid);
                     if (client) {
                         if (client.screen_shared) {
-                            this.close_screen_share();
+                            this.closeScreenShare();
                         }
                         client.consumer?.close();
                         this.audioService.closeAll(`lagoon-client-${client.uuid}`);
@@ -160,7 +160,7 @@ export class LagoonService {
                                 this.consumerUuidScreenShare = client.uuid;
                                 this.consume(client.uuid, producer_id_screen_share);
                             } else if (this.hasScreenShare() && this.consumerUuidScreenShare == client.uuid && !producer_id_screen_share) {
-                                this.close_screen_share();
+                                this.closeScreenShare();
                                 client.screen_shared = false;
                             }
                             this.clients.set(new Map(clients))
@@ -180,7 +180,7 @@ export class LagoonService {
         }
     }
 
-    async add_client(clientState: ClientState) {
+    async addClient(clientState: ClientState) {
         if (!this.clients().has(clientState.uuid)) {
             const client: Client = {
                 volume: 100,
@@ -216,7 +216,7 @@ export class LagoonService {
     }
 
     async consume(client_uuid: string, producer_id: string) {
-        let value: { consumer_id: string, kind: MediaKind, rtp_parameters: RtpParameters } = await this.send_and_receive('consume', { producer_id: producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
+        let value: { consumer_id: string, kind: MediaKind, rtp_parameters: RtpParameters } = await this.sendAndReceive('consume', { producer_id: producer_id, rtp_capabilities: this.device.recvRtpCapabilities });
         if (value && this.consumers_transport) {
             let { consumer_id, kind, rtp_parameters } = value;
             const consumer = await this.consumers_transport.consume({ id: consumer_id, producerId: producer_id, kind, rtpParameters: rtp_parameters });
@@ -277,7 +277,7 @@ export class LagoonService {
                         c.screen_shared = true;
                         this.refreshSvg();
                     } else {
-                        this.close_screen_share();
+                        this.closeScreenShare();
                     }
                     return new Map(m);
                 });
@@ -285,7 +285,7 @@ export class LagoonService {
         }
     }
 
-    async send_and_receive(kind: string, data: any): Promise<any> {
+    async sendAndReceive(kind: string, data: any): Promise<any> {
         let uuid = uuidv4()
         try {
             this.ws.send(JSON.stringify({ kind, data, transaction_uuid: uuid }));
@@ -299,27 +299,27 @@ export class LagoonService {
         });
     }
 
-    async init_mediasoup(r: any) {
+    async initMediasoup(r: any) {
 
 
         this.routerRtpCapabilities = r.rtp_capabilities;
         await this.device.load({ routerRtpCapabilities: this.routerRtpCapabilities });
-        const result: any = await this.send_and_receive('create_transport', { is_producer: true });
+        const result: any = await this.sendAndReceive('create_transport', { is_producer: true });
 
-        this.send_and_receive('create_transport', { is_producer: false }).then(async (result: any) => {
+        this.sendAndReceive('create_transport', { is_producer: false }).then(async (result: any) => {
             const { id, dtls_parameters, ice_candidates, ice_parameters } = result;
 
             this.consumers_transport = this.device.createRecvTransport({ id, iceParameters: ice_parameters, dtlsParameters: dtls_parameters, iceCandidates: ice_candidates });
             this.consumers_transport.on('connect', async ({ dtlsParameters }, callback, errback) => {
-                let result = await this.send_and_receive('connect_transport', { is_producer: false, dtls_parameters: dtlsParameters });
+                let result = await this.sendAndReceive('connect_transport', { is_producer: false, dtls_parameters: dtlsParameters });
                 if (result) {
                     callback();
                 } else {
                     errback(Error());
                 }
             });
-            const clients_data: any = await this.send_and_receive('fetch_clients', {});
-            clients_data?.clients?.forEach((c: any) => this.add_client(c));
+            const clients_data: any = await this.sendAndReceive('fetch_clients', {});
+            clients_data?.clients?.forEach((c: any) => this.addClient(c));
         });
 
 
@@ -327,7 +327,7 @@ export class LagoonService {
         this.producer_transport = this.device.createSendTransport({ id, iceParameters: ice_parameters, dtlsParameters: dtls_parameters, iceCandidates: ice_candidates });
 
         this.producer_transport.on('connect', async ({ dtlsParameters }, callback, errback) => {
-            let result = await this.send_and_receive('connect_transport', { is_producer: true, dtls_parameters: dtlsParameters });
+            let result = await this.sendAndReceive('connect_transport', { is_producer: true, dtls_parameters: dtlsParameters });
             if (result) {
                 callback();
             } else {
@@ -336,7 +336,7 @@ export class LagoonService {
         });
 
         this.producer_transport.on('produce', async ({ kind, rtpParameters }, callback, errback) => {
-            let result: any = await this.send_and_receive('produce', { kind, rtp_parameters: rtpParameters });
+            let result: any = await this.sendAndReceive('produce', { kind, rtp_parameters: rtpParameters });
             if (result) {
                 callback(result.id);
             } else {
@@ -373,7 +373,7 @@ export class LagoonService {
         }
     }
 
-    public async screen_share() {
+    public async screenShare() {
         if (!this.hasScreenShare() && this.producer_transport) {
             this.hasScreenShare.set(true);
             const stream = await this.videoService.screen_share();
@@ -381,26 +381,31 @@ export class LagoonService {
             if (stream) {
                 const vTrack = stream?.getVideoTracks()[0];
                 this.producerScreenShare = await this.producer_transport.produce({ track: vTrack });
-                vTrack.addEventListener('ended', () => this.stop_screen_share());
+                vTrack.addEventListener('ended', () => this.stopScreenShare());
                 this.producerScreenShare.resume();
                 this.streamScreenShare.set(stream);
                 this.refreshSvg();
             } else {
-                this.close_screen_share();
+                this.closeScreenShare();
             }
         }
     }
 
-    public async stop_screen_share() {
+    public toggleFullScreen() { 
+        this.isFullScreen.update((v)=> !v);
+    }
+
+    public async stopScreenShare() {
         if (this.selfScreenShare()) {
-            this.close_screen_share();
+            this.closeScreenShare();
         }
     }
 
-    public async close_screen_share() {
+    public async closeScreenShare() {
         if (this.selfScreenShare()) await this.send('sync_client_state', { is_muted: this.isMuted(), is_deafened: this.isDeafened(), want_stop_screen_share: true });;
         this.hasScreenShare.set(false);
         this.selfScreenShare.set(false);
+        this.isFullScreen.set(false);
         this.producerScreenShare?.close();
         this.consumerScreenShare?.close();
         this.producerScreenShare = undefined;
@@ -545,7 +550,7 @@ export class LagoonService {
             c.hark_instance?.stop();
             this.audioService.closeAll(`lagoon-client-${c.uuid}`);
         });
-        this.close_screen_share();
+        this.closeScreenShare();
         this.hark_instance?.stop();
         this.clients.set(new Map());
         this.audioService.closeMediaStream('lagoon-self-input')

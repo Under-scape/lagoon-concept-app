@@ -87,7 +87,7 @@
                 <div class="div-flex-btns">
                     <button
                         (mouseenter)="audioService.playSoundHz(80)"
-                        (click)="lagoonService.hasScreenShare() ? lagoonService.stop_screen_share() : lagoonService.screen_share()"
+                        (click)="lagoonService.hasScreenShare() ? lagoonService.stopScreenShare() : lagoonService.screenShare()"
                         class="screenshare info-bulle" data-info-bulle="Screen share"
                         [disabled]="lagoonService.hasScreenShare() && !lagoonService.selfScreenShare()">
                         @if (lagoonService.selfScreenShare()) {
@@ -163,10 +163,10 @@
                 </div>
             </div>
         </div>
-        <div class="div-container-center " > 
+        <div [class]="['div-container-center', lagoonService.isFullScreen() && 'full-screen']" > 
             @if (lagoonService.hasScreenShare()) {
             <div class="div-container-flex-screen">
-                <div class="screen-div-share" id="screen">
+                <div class="screen-div-share" id="screen" (click)="lagoonService.toggleFullScreen()">
                     @if (lagoonService.streamScreenShare()) {
                     <video autoplay [srcObject]="lagoonService.streamScreenShare()"></video>
                     }

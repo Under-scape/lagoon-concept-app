@@ -140,7 +140,7 @@ impl Client {
                                         self.session = Some(session);
 
                                         self.connected = true;
-                                        self.router.add_client(self.clone()).await;
+                                        self.router.addClient(self.clone()).await;
 
                                         self.send(WsResponse {
                                             kind: WsResponseKind::Auth {
