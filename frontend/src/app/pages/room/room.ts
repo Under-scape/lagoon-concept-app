@@ -53,5 +53,8 @@ export class Room implements OnInit, OnDestroy {
         }
     }
 
+    public uuidToSingleNumber(uuid: string) {
+        return Number(BigInt("0x" + uuid.replace(/-/g, "")) % 10n);
+    }
 }
 

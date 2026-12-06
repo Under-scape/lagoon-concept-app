@@ -188,7 +188,7 @@
                         [style]="'background: url('+api.user().avatar+')'" [id]="'user-icon-'+lagoonService.uuid">
                         <div class="div-attribut"></div>
 
-                        <div [class]="['avatar-frame-deco', eventService.getClass()]"></div>
+                        <div [attr.data-state]="uuidToSingleNumber(lagoonService.uuid)" [class]="['avatar-frame-deco', eventService.getClass()]"></div>
                     </div>
                     <div class="div-flex-username">
                         <h4>{{api.user().display_name}}</h4>
@@ -204,7 +204,7 @@
                     <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)" id="avatar1"
                         [style]="'background: url('+u.avatar+')'" [id]="'user-icon-'+u.uuid">
                         <div class="div-attribut"></div>
-                        <div [class]="['avatar-frame-deco', eventService.getClass()]"></div>
+                        <div [attr.data-state]="uuidToSingleNumber(u.uuid)" [class]="['avatar-frame-deco', eventService.getClass()]"></div>
                     </div>
                     <div class="div-flex-username">
                         <h4>{{u.display_name}}</h4>
