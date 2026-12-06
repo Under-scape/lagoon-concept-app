@@ -25,10 +25,13 @@ export class Room implements OnInit, OnDestroy {
                 this.api.room.set((await this.api.get_room()).data);
             }
         }, 1000);
+
+        this.eventService.load();
     }
 
     ngOnDestroy(): void {
         clearInterval(this.interval);
+        this.eventService.unload();
     }
 
     public async connect() {
