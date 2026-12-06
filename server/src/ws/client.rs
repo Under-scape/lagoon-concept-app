@@ -51,7 +51,7 @@ pub struct Client {
 
     producer: Option<Producer>,
     producer_id: Arc<RwLock<Option<ProducerId>>>,
-    producer_screen_share: Option<Producer>,
+    producer_screen_share: Arc<RwLock<Option<Producer>>>,
     producer_id_screen_share: Arc<RwLock<Option<ProducerId>>>,
     consumers: Arc<RwLock<HashMap<ProducerId, Consumer>>>,
 
@@ -88,7 +88,7 @@ impl Client {
 
             consumers: Arc::new(RwLock::new(HashMap::new())),
 
-            producer_screen_share: None,
+            producer_screen_share: Arc::new(RwLock::new(None)),
             producer_id_screen_share: Arc::new(RwLock::new(None)),
 
             is_force_muted: Arc::new(AtomicBool::new(false)),
@@ -140,7 +140,7 @@ impl Client {
                                         self.session = Some(session);
 
                                         self.connected = true;
-                                        self.router.addClient(self.clone()).await;
+                                        self.router.add_client(self.clone()).await;
 
                                         self.send(WsResponse {
                                             kind: WsResponseKind::Auth {
@@ -242,14 +242,20 @@ impl Client {
                                     rtp_parameters,
                                 } => {
                                     if self.connected {
+                                        let session = self.session().clone().unwrap();
+                                        let has_screen = self
+                                            .router
+                                            .has_screen_share()
+                                            .load(Ordering::Relaxed);
                                         if kind == MediaKind::Video
-                                            && self
-                                                .router
-                                                .has_screen_share()
-                                                .load(Ordering::Relaxed)
+                                            && has_screen && !*session.is_admin()
                                         {
                                             true
                                         } else {
+                                            if has_screen && *session.is_admin() {
+                                                self.router.close_stream().await;
+                                            }
+
                                             let success = self.produce(kind, rtp_parameters).await;
                                             if success {
                                                 let producer = match kind {
@@ -349,9 +355,9 @@ impl Client {
                                         if is_deafened
                                             || self.is_force_deafened.load(Ordering::Relaxed)
                                         {
-                                            let _ = c.pause();
+                                            let _ = c.pause().await;
                                         } else {
-                                            let _ = c.resume();
+                                            let _ = c.resume().await;
                                         }
                                     }
                                     let router_clients = self.router.clients().read().await.clone();
@@ -404,7 +410,7 @@ impl Client {
     pub async fn produce(&mut self, kind: MediaKind, rtp_parameters: RtpParameters) -> bool {
         if let Some(transport) = self.producer_transport.clone() {
             if (self.producer.is_none() && kind == MediaKind::Audio)
-                || (self.producer_screen_share.is_none() && kind == MediaKind::Video)
+                || (self.producer_screen_share.read().await.clone().is_none() && kind == MediaKind::Video)
             {
                 let result = transport
                     .produce(ProducerOptions::new(kind, rtp_parameters))
@@ -430,7 +436,7 @@ impl Client {
                                 .store(true, Ordering::Relaxed);
                             *self.producer_id_screen_share.write().await =
                                 Some(producer.id().clone());
-                            self.producer_screen_share = Some(producer);
+                            *self.producer_screen_share.write().await = Some(producer);
                         }
                     };
 
@@ -483,9 +489,9 @@ impl Client {
         None
     }
 
-    pub async fn close_screen_share(&mut self) {
+    pub async fn close_screen_share(&self) {
         *self.producer_id_screen_share.write().await = None;
-        self.producer_screen_share = None;
+        *self.producer_screen_share.write().await = None;
         self.router
             .has_screen_share()
             .store(false, Ordering::Relaxed);

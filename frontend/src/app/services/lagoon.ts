@@ -117,7 +117,7 @@ export class LagoonService {
                     return;
                 }
 
-                if (data.kind == 'addClient') {
+                if (data.kind == 'add_client') {
                     if (this.consumers_transport && data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid) && this.uuid != '') {
                         this.audioService.playSoundHz(200, 0.5);
                         this.addClient(data.data.client);
@@ -135,7 +135,6 @@ export class LagoonService {
                         clients.delete(data.data.uuid);
                     }
                     this.clients.set(new Map(clients));
-                    setTimeout(() => this.refreshSvg(), 100)
                 } else if (data.kind == 'sync_client_state') {
                     const { uuid, is_force_muted, is_force_deafened, muted, deafened, producer_id, producer_id_screen_share } = data.data.client as ClientState;
 
@@ -201,8 +200,6 @@ export class LagoonService {
                 cs.set(clientState.uuid, client);
                 return new Map(cs);
             });
-
-            setTimeout(() => this.refreshSvg(), 100);
 
             if (client.producer_id) {
                 await this.consume(client.uuid, client.producer_id);
@@ -358,7 +355,7 @@ export class LagoonService {
                 this.hark_instance.on('stopped_speaking', () => {
                     this.isSpeak.set(false);
                 });
-        
+
                 const track = micro_stream.getTracks()[0];
                 this.producer = await this.producer_transport.produce({ track });
                 this.producer.resume();
@@ -380,7 +377,7 @@ export class LagoonService {
             this.selfScreenShare.set(true);
             if (stream) {
                 const vTrack = stream?.getVideoTracks()[0];
-                this.producerScreenShare = await this.producer_transport.produce({ track: vTrack });
+                this.producerScreenShare = await this.producer_transport.produce({ track: vTrack, encodings: [{ maxBitrate: 4_000_000 }] });
                 vTrack.addEventListener('ended', () => this.stopScreenShare());
                 this.producerScreenShare.resume();
                 this.streamScreenShare.set(stream);
@@ -391,8 +388,8 @@ export class LagoonService {
         }
     }
 
-    public toggleFullScreen() { 
-        this.isFullScreen.update((v)=> !v);
+    public toggleFullScreen() {
+        this.isFullScreen.update((v) => !v);
     }
 
     public async stopScreenShare() {
@@ -413,7 +410,6 @@ export class LagoonService {
         this.consumerUuidScreenShare = '';
         this.streamScreenShare()?.getTracks().forEach((t) => t.stop());
         this.streamScreenShare.set(null);
-        this.refreshSvg(true);
     }
 
     public async changeProducerTrack(track: MediaStreamTrack) {
@@ -502,31 +498,27 @@ export class LagoonService {
         };
     }
 
-    public refreshSvg(force_clean: boolean = false) {
+    public refreshSvg() {
         const spread = 374;
         const poly = document.getElementById("poly") as SVGElement | null;
         const user = [...this.clients().values()].find((c) => c.screen_shared)?.uuid ?? this.uuid;
         const userIcon = document.getElementById("user-icon-" + user) as HTMLDivElement | null;
         const screen = document.getElementById("screen") as HTMLDivElement | null;
 
-        if (force_clean && poly) {
-            return poly.setAttribute("points", "");
-        }
-
         if (poly && userIcon && screen) {
-            if (userIcon && screen && !force_clean) {
-                const a = this.getAvatar(userIcon);
-                const s = this.getScreen(a.cx, screen, spread);
+            const a = this.getAvatar(userIcon);
+            const s = this.getScreen(a.cx, screen, spread);
 
-                poly.setAttribute("points",
-                    `${a.left.x},${a.left.y}
+            poly.setAttribute("points",
+                `${a.left.x},${a.left.y}
                         ${a.right.x},${a.right.y}
                         ${s.right.x},${s.right.y}
                         ${s.left.x},${s.left.y}`
-                );
-            } else {
-                poly.setAttribute("points", "");
-            }
+            );
+        }
+
+        if (this.hasScreenShare()) {
+            requestAnimationFrame(() => this.refreshSvg());
         }
     }
 

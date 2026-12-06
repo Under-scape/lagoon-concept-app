@@ -740,56 +740,88 @@
     .div-container-center {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
+        justify-content: center;
+        align-items: center;
         flex: 1 0 0;
         align-self: stretch;
-        height: 100dvh;
-        width: 100%;
+
+
         &.full-screen {
             .screen-div-share {
-                max-width: none!important;
+                max-width: 1660px!important;
+                transform: scale(0.95);
             }
 
             .div-container-users {
                 display: flex;
-                justify-content:baseline;
+                justify-content: left;
+
+                .div-user {
+                    .div-flex-username {
+                        display: none;
+                    }
+                    .div-profile-picture {
+                        width: 4.75rem;
+                        height: 4.75rem;
+                        aspect-ratio: 1/1;
+                        .div-attribut {
+                            width: 1rem;
+                            height: 1rem;
+                        }
+                    }
+                }
             }
         }
         .div-container-flex-screen {
             display: flex;
-            padding: 3.75rem;
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            flex: 1 0 0;
+            position: relative;
             align-self: stretch;
+            overflow: hidden;
+            
+            container-type: size;
 
             .screen-div-share {
-                width: 100%;
-                aspect-ratio: 60 / 33.75;
-                border-radius: 0.25rem;
+                position: relative;
+                
+                height: auto;
+                width: min(100cqw, 100cqh * 16 / 9);
                 // max-width: 960px;
                 max-width: 1060px;
-                border: 0.125rem solid var(--color-stroke);
-                background-color: black;
+                aspect-ratio: 60 / 33.75;
+                border-radius: 0.25rem;
+                cursor: pointer;
+                
+                box-shadow: 0 0 0 0.125rem var(--color-stroke);
+
+                background-color: var(--color-stroke);
+
+         
 
                 video {
+                    aspect-ratio: 16/9;
                     position: relative;
                     width: 100%;
+                    cursor: pointer;
                     height: 100%;
+                    object-fit: contain;
                 }
             }
         }
 
         .div-container-users {
             display: flex;
-            padding: 1.875rem;
+            padding: 30px;
             justify-content: center;
             align-items: center;
             align-content: center;
-            gap: 1.875rem;
-            flex: 1 0 0;
+            gap: 30px;
             align-self: stretch;
             flex-wrap: wrap;
+
 
             .div-user {
                 display: flex;
