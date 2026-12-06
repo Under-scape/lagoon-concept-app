@@ -6,6 +6,6 @@ users:
     # https://bcrypt-generator.com/ (pwd: admin)
     hash_password: $2a$12$9i5KWCi95hlvNXqSsjt.x.2ryR.zfbb7wRW7eonDBpp15WuWVjiEa
     # User avatar
-    avatar: /assets/lagoon.png
+    avatar: /assets/default_profile_picture.png
     # Admin
     is_admin: true

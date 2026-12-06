@@ -178,7 +178,7 @@
         width: 100%;
         height: 100%;
         pointer-events: none;
-        z-index: -1;
+        z-index: -2;
     }
 
     .div-badge-verified {
@@ -562,11 +562,24 @@
 
 
                 .div-profile-avatar {
+                    position: relative;
                     width: 4rem;
                     border-radius: 4.188rem;
                     height: 4rem;
                     background-position: center !important;
                     background-size: cover !important;
+
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        z-index: -1;
+                        width: 100%;
+                        height: 100%;
+                        border-radius: 999px;
+                        left: 0;
+                        top: 0;
+                        background: var(--color-container);
+                    }
                 }
 
                 .div-flex-username {
@@ -748,8 +761,8 @@
 
         &.full-screen {
             .screen-div-share {
-                max-width: 1660px!important;
-                transform: scale(0.95);
+                max-width: 1340px!important;
+              
             }
 
             .div-container-users {
@@ -799,7 +812,10 @@
 
                 background-color: var(--color-stroke);
 
-         
+                &:hover {
+                    box-shadow: 0 0 0 calc(0.125rem * 2) var(--color-stroke);
+        
+                }
 
                 video {
                     aspect-ratio: 16/9;
@@ -829,8 +845,9 @@
                 flex-direction: column;
                 align-items: center;
                 gap: 0.625rem;
+                
                 position: relative;
-
+                
                 &.guest .div-profile-picture::before {
                     content: '?';
                     color: var(--color-text);
@@ -850,19 +867,56 @@
                     width: 7.75rem;
                     height: 7.75rem;
                     aspect-ratio: 1/1;
+                    position: relative;
                     border-radius: 4.188rem;
                     background-position: center !important;
                     background-size: cover !important;
-                    background: black;
-                    position: relative;
+                    &:hover {
+                        cursor: pointer;
+                        box-shadow: 0 0 0 2px var(--color-stroke);
 
+                    }
+                    position: relative;
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        z-index: -1;
+                        width: 100%;
+                        height: 100%;
+                        border-radius: 999px;
+                        left: 0;
+                        top: 0;
+                        background: var(--color-background);
+                    }
+
+                    .avatar-frame-deco {
+                        
+                        position: absolute;
+                        width: 100%;
+                        pointer-events: none;
+                        z-index: 1;
+                        height: 100%;
+                        transform: scale(2);
+                        left: 0;
+                        top: 0;
+
+                        &.chrismas-event {
+                            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='248' viewBox='0 0 248 248' fill='none'%3E%3Cpath d='M71.4719 72.1057C69.4724 72.3945 65.6447 74.0112 66.3303 78.1687C67.1872 83.3656 69.7581 96.3577 73.1858 96.3577C76.6135 96.3577 148.596 85.0979 153.737 78.1687C158.879 71.2396 146.882 54.7829 143.454 55.6491C140.026 56.5152 91.1812 72.1057 71.4719 72.1057Z' fill='%23F3F8FF'/%3E%3Cpath d='M40.6222 104.153C37.4802 105.018 31.3676 109.173 32.0532 118.874C32.9101 131 39.7659 131 47.4783 131C55.1907 131 63.76 127.535 63.76 117.142C63.76 108.827 59.1894 105.018 56.9041 104.153C56.333 103.574 53.991 102.417 49.1922 102.417C44.3934 102.417 41.4794 103.574 40.6222 104.153Z' fill='%23F3F8FF'/%3E%3Cpath d='M71.4719 72.1057C91.1812 72.1057 140.026 56.5152 143.454 55.6491C141.454 48.4312 126.447 20.9994 86.0404 21C48.336 21.0006 40.3366 72.1058 40.6222 104.153C41.4794 103.574 44.3934 102.417 49.1922 102.417C53.991 102.417 56.333 103.574 56.9041 104.153C56.9041 102.421 56.0471 67.775 71.4719 72.1057Z' fill='%23DB3333'/%3E%3Cpath d='M175.606 22.2117L172.462 41.3954L190.179 33.3939L174.391 44.736L192.576 51.6055L173.392 48.462L181.394 66.1785L170.052 50.3908L163.182 68.5761L166.326 49.3924L148.609 57.3939L164.397 46.0517L146.212 39.1822L165.395 42.3257L157.394 24.6093L168.736 40.397L175.606 22.2117Z' fill='%23F3F8FF'/%3E%3Cpath d='M31.151 64.9921L29.6368 74.2327L38.1706 70.3784L30.5659 75.8418L39.3255 79.1508L30.0849 77.6366L33.9392 86.1704L28.4758 78.5656L25.1668 87.3253L26.681 78.0847L18.1472 81.939L25.752 76.4756L16.9923 73.1666L26.2329 74.6808L22.3786 66.147L27.842 73.7518L31.151 64.9921Z' fill='%23F3F8FF'/%3E%3C/svg%3E");
+                            background-size: cover;
+                            background-position: center;
+                            background-repeat: no-repeat;
+                        }
+
+                   
+                    }
+                    
                     .div-attribut {
                         width: 1.5rem;
                         height: 1.5rem;
                         position: absolute;
                         bottom: 10px;
                         display: none;
-
+                        z-index: 2;
                         right: 10px;
 
                         background-position: center !important;
@@ -873,8 +927,10 @@
                 }
 
                 .div-flex-username {
+                    position: relative;
                     display: flex;
                     justify-content: center;
+                    z-index: 3;
                     align-items: center;
                     gap: 0.313rem;
 
@@ -909,6 +965,7 @@
                     height: calc(100% - 0.188rem * 2);
                     flex-shrink: 0;
                     border-radius: 62.438rem;
+                    transform:scale(1);
                     border: 0.188rem solid var(--color-green);
                     box-shadow: 0 0 0.375rem 0 var(--color-green);
 

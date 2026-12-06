@@ -3,6 +3,7 @@ import { Api, Room as APIRoom } from '../../services/api';
 import { LagoonService } from '../../services/lagoon';
 import { VideoService } from '../../services/video';
 import { AudioService } from '../../services/audio';
+import { EventService } from '../../services/event';
 
 @Component({
     imports: [],
@@ -15,6 +16,7 @@ export class Room implements OnInit, OnDestroy {
     public readonly lagoonService = inject(LagoonService);
     public readonly videoService = inject(VideoService);
     public readonly audioService = inject(AudioService);
+    public readonly eventService = inject(EventService);
     private interval: number = 0;
 
     ngOnInit(): void {
@@ -47,4 +49,6 @@ export class Room implements OnInit, OnDestroy {
             setTimeout(() => this.copied.set(false), 300);
         }
     }
-} 
+
+}
+

@@ -87,15 +87,26 @@
                 <div class="div-bar-seperate"></div>
                 <div class="div-flex-btns">
                     <button (mouseenter)="audioService.playSoundHz(80)"
-                        (click)="lagoonService.hasScreenShare() ? lagoonService.stopScreenShare() : lagoonService.screenShare()"
+                        (click)="lagoonService.hasScreenShare() && lagoonService.selfScreenShare() ? lagoonService.stopScreenShare() : lagoonService.screenShare()"
                         class="screenshare info-bulle" data-info-bulle="Screen share"
-                        [disabled]="lagoonService.hasScreenShare() && !lagoonService.selfScreenShare()">
+                        [disabled]="lagoonService.hasScreenShare() && !lagoonService.selfScreenShare() && !api.user().is_admin">
                         @if (lagoonService.selfScreenShare()) {
-                        <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg
+                            width="22"
+                            height="20"
+                            viewBox="0 0 22 20"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            >
                             <path
-                                d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M16 6L21 1M21 6V1H16"
-                                stroke="green" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
+                                d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M21 1L16 6M16 1L21 6"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke="#DB3333"
+                            />
+                            </svg>
+
                         }@else {
                         <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
@@ -166,7 +177,7 @@
         </div>
         <div [class]="['div-container-center', lagoonService.isFullScreen() && 'full-screen']">
             @if (lagoonService.hasScreenShare()) {
-            <div class="div-container-flex-screen">
+            <div class="div-container-flex-screen" (mouseenter)="audioService.playSoundHz(180)">
                 <div class="screen-div-share" id="screen" (click)="lagoonService.toggleFullScreen()">
                     @if (lagoonService.streamScreenShare()) {
                     <video autoplay [srcObject]="lagoonService.streamScreenShare()"></video>
@@ -179,9 +190,11 @@
                 lagoonService.selfScreenShare()) {
                 <div
                     [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
-                    <div class="div-profile-picture" id="avatar1" [style]="'background: url('+api.user().avatar+')'"
+                    <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)" [style]="'background: url('+api.user().avatar+')'"
                         [id]="'user-icon-'+lagoonService.uuid">
                         <div class="div-attribut"></div>
+
+                        <div [class]="['avatar-frame-deco', eventService.getClass()]"></div>
                     </div>
                     <div class="div-flex-username">
                         <h4>{{api.user().display_name}}</h4>
@@ -193,10 +206,11 @@
                 }
                 @for (u of [...lagoonService.clients().values()]; track $index) {
                 @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && u.speak) || u.screen_shared) {
-                <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk']">
-                    <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'"
+                <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk', ]" >
+                    <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)" id="avatar1" [style]="'background: url('+u.avatar+')'"
                         [id]="'user-icon-'+u.uuid">
                         <div class="div-attribut"></div>
+                        <div [class]="['avatar-frame-deco', eventService.getClass()]"></div>
                     </div>
                     <div class="div-flex-username">
                         <h4>{{u.display_name}}</h4>

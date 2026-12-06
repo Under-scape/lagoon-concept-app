@@ -39,7 +39,8 @@ pub struct LagoonRouter {
     clients: Arc<RwLock<HashMap<String, Client>>>,
 
     has_screen_share: Arc<AtomicBool>,
-    client_uuid_screen_share: Arc<RwLock<String>>
+    client_uuid_screen_share: Arc<RwLock<String>>,
+    screen_share_uuid: Arc<RwLock<String>>,
 }
 
 impl LagoonRouter {
@@ -112,7 +113,8 @@ impl LagoonRouter {
             max_connected: *config.max_connected(),
 
             has_screen_share: Arc::new(AtomicBool::new(false)),
-            client_uuid_screen_share: Arc::new(RwLock::new("".to_string()))
+            client_uuid_screen_share: Arc::new(RwLock::new("".to_string())),
+            screen_share_uuid: Arc::new(RwLock::new("".to_string())),
         }
     }
 
@@ -139,7 +141,8 @@ impl LagoonRouter {
             });
         }
 
-        if client.producer_screen_share().read().await.is_some() && self.has_screen_share.load(Ordering::Relaxed)
+        if client.producer_screen_share().read().await.is_some()
+            && self.has_screen_share.load(Ordering::Relaxed)
         {
             self.has_screen_share.store(false, Ordering::Relaxed);
         }
@@ -187,7 +190,9 @@ impl LagoonRouter {
 
     pub async fn close_stream(&self) {
         let clients = self.clients().read().await.clone();
-        let client = clients.get(&self.client_uuid_screen_share().read().await.clone()).clone();
+        let client = clients
+            .get(&self.client_uuid_screen_share().read().await.clone())
+            .clone();
         if let Some(c) = client {
             c.close_screen_share().await;
         }
