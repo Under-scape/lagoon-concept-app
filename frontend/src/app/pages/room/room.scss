@@ -745,7 +745,16 @@
         align-self: stretch;
         height: 100dvh;
         width: 100%;
+        &.full-screen {
+            .screen-div-share {
+                max-width: none!important;
+            }
 
+            .div-container-users {
+                display: flex;
+                justify-content:baseline;
+            }
+        }
         .div-container-flex-screen {
             display: flex;
             padding: 3.75rem;
@@ -758,7 +767,8 @@
                 width: 100%;
                 aspect-ratio: 60 / 33.75;
                 border-radius: 0.25rem;
-                max-width: 960px;
+                // max-width: 960px;
+                max-width: 1060px;
                 border: 0.125rem solid var(--color-stroke);
                 background-color: black;
 

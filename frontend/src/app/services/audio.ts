@@ -221,10 +221,11 @@ export class AudioService {
     }
 
     // Trust me, its not claude ;) ;) fr
-    async playSoundHz(hz: number) {
+    async playSoundHz(hz: number, mainVolume = 0.04) {
         await Tone.start();
         const now = Tone.immediate();
         const clickHz = Math.max(hz * 2.2, 1320);
+        const clickVolume = 0.015;
 
         const gain = new Tone.Gain(0).toDestination();
         const filter = new Tone.Filter(hz * 1.5, 'lowpass').connect(gain);
@@ -234,8 +235,8 @@ export class AudioService {
         const click = new Tone.Oscillator(clickHz, 'triangle').connect(clickGain);
 
         gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(0.04, now + 0.004);
-        gain.gain.setValueAtTime(0.04, now + 0.06);
+        gain.gain.linearRampToValueAtTime(mainVolume, now + 0.004);
+        gain.gain.setValueAtTime(mainVolume, now + 0.06);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
 
         oscillator.frequency.setValueAtTime(hz, now);
@@ -245,7 +246,7 @@ export class AudioService {
         filter.frequency.linearRampToValueAtTime(hz * 5.5, now + 0.036);
         filter.frequency.exponentialRampToValueAtTime(hz * 7.6, now + 0.09);
 
-        clickGain.gain.setValueAtTime(0.015, now);
+        clickGain.gain.setValueAtTime(clickVolume, now);
         clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
         click.frequency.setValueAtTime(clickHz, now);
         click.frequency.exponentialRampToValueAtTime(Math.max(90, clickHz * 0.25), now + 0.055);

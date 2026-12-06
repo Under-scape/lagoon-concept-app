@@ -1,13 +1,43 @@
 <!-- TODO: To be redone -->
-<main>
-    <div class="form">
-        <label for="id">ID</label>
-        <input type="text" [value]="id()" (change)="updateId($event)" name="id">
-        <label for="password">Password</label>
-        <input type="password" [value]="password()" (change)="updatePassword($event)" name="password">
-        <button (click)="login()" [disabled]="on_login()">
-            Login
-        </button>
-        {{error()}}
+
+<div class="div-center-container-flex">
+    <div class="div-card-form-container">
+        <div class="div-form-container">
+           
+            {{error()}}
+            
+            <p>Log in</p>
+            <input type="text" [value]="id()" placeholder="Identifiant" (change)="updateId($event)" name="id">
+            <input type="password" [value]="password()" (change)="updatePassword($event)" name="password" placeholder="Password">
+            <button (click)="login()" [disabled]="on_login()">
+                Login :3
+            </button>
+        </div>
     </div>
+    <div class="div-card-news-container">
+        <div class="div-credit-flex">
+            <p>Created with</p>
+            <svg
+                width="17"
+                height="16"
+                viewBox="0 0 17 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                >
+                <path
+                    d="M10.0013 1.49577C11.7264 -0.071933 14.2433 0.246048 15.6233 2.20585C17.0032 4.16572 16.7233 7.02518 14.9983 8.59302L8.49976 14.5L2.00124 8.59302C0.276229 7.02518 -0.00365592 4.16572 1.37623 2.20585C2.75623 0.246048 5.27311 -0.0719327 6.99817 1.49577L8.49976 2.8609L10.0013 1.49577Z"
+                    stroke-linecap="round"
+                />
+                </svg>
+                <p>by Thedrewen and Zelflor</p>
+
+        </div>
+    </div>
+</div>
+
+<main>
+
+        
+        
+
 </main>

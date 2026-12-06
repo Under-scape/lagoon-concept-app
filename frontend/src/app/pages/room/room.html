@@ -87,10 +87,10 @@
                 <div class="div-flex-btns">
                     <button
                         (mouseenter)="audioService.playSoundHz(80)"
-                        (click)="lagoonService.has_screen_share() ? lagoonService.stop_screen_share() : lagoonService.screen_share()"
+                        (click)="lagoonService.hasScreenShare() ? lagoonService.stop_screen_share() : lagoonService.screen_share()"
                         class="screenshare info-bulle" data-info-bulle="Screen share"
-                        [disabled]="lagoonService.has_screen_share() && !lagoonService.self_sceen_share()">
-                        @if (lagoonService.self_sceen_share()) {
+                        [disabled]="lagoonService.hasScreenShare() && !lagoonService.selfScreenShare()">
+                        @if (lagoonService.selfScreenShare()) {
                         <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
                                 d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M16 6L21 1M21 6V1H16"
@@ -163,12 +163,12 @@
                 </div>
             </div>
         </div>
-        <div class="div-container-center">
-            @if (lagoonService.has_screen_share()) {
+        <div class="div-container-center " > 
+            @if (lagoonService.hasScreenShare()) {
             <div class="div-container-flex-screen">
                 <div class="screen-div-share" id="screen">
-                    @if (lagoonService.stream_screen_share()) {
-                    <video autoplay [srcObject]="lagoonService.stream_screen_share()"></video>
+                    @if (lagoonService.streamScreenShare()) {
+                    <video autoplay [srcObject]="lagoonService.streamScreenShare()"></video>
                     }
                 </div>
             </div>

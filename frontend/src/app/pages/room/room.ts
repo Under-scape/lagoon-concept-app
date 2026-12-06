@@ -17,7 +17,7 @@ export class Room implements OnInit, OnDestroy {
     public readonly audioService = inject(AudioService);
     private interval: number = 0;
 
-    private resizeHandler = () => this.lagoonService.refreshSvg(!this.lagoonService.has_screen_share());
+    private resizeHandler = () => this.lagoonService.refreshSvg(!this.lagoonService.hasScreenShare());
 
 
     private playSoundCtx: AudioContext | null = null;

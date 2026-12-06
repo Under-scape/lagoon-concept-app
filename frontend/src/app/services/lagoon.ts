@@ -54,15 +54,15 @@ export class LagoonService {
     private consumers_transport?: Transport;
 
     // ScreenShare
-    private producer_screen_share?: Producer;
-    private consumer_screen_share?: Consumer;
-    public stream_screen_share = signal<null | MediaStream>(null);
-    public has_screen_share = signal(false);
-    public self_sceen_share = signal(false);
-    public consumer_uuid_screen_share = '';
+    private producerScreenShare?: Producer;
+    private consumerScreenShare?: Consumer;
+    public streamScreenShare = signal<null | MediaStream>(null);
+    public hasScreenShare = signal(false);
+    public selfScreenShare = signal(false);
+    public isFullScreen = signal(false);
+    public consumerUuidScreenShare = '';
 
     private pingInterval: any = null;
-
     public clients = signal<Map<string, Client>>(new Map());
 
     private promises_ws: { uuid: string, res: any, rej: any }[] = [];
@@ -119,6 +119,7 @@ export class LagoonService {
 
                 if (data.kind == 'add_client') {
                     if (this.consumers_transport && data.data.client.uuid != this.uuid && !this.clients().has(data.data.client.uuid) && this.uuid != '') {
+                        this.audioService.playSoundHz(200, 0.5);
                         this.add_client(data.data.client);
                     }
                 } else if (data.kind == 'remove_client') {
@@ -130,6 +131,7 @@ export class LagoonService {
                         }
                         client.consumer?.close();
                         this.audioService.closeAll(`lagoon-client-${client.uuid}`);
+                        this.audioService.playSoundHz(80, 0.5);
                         clients.delete(data.data.uuid);
                     }
                     this.clients.set(new Map(clients));
@@ -153,11 +155,11 @@ export class LagoonService {
                                 client.producer_id = producer_id;
                                 this.consume(client.uuid, producer_id);
                             }
-                            if (!this.has_screen_share() && producer_id_screen_share) {
-                                this.has_screen_share.set(true);
-                                this.consumer_uuid_screen_share = client.uuid;
+                            if (!this.hasScreenShare() && producer_id_screen_share) {
+                                this.hasScreenShare.set(true);
+                                this.consumerUuidScreenShare = client.uuid;
                                 this.consume(client.uuid, producer_id_screen_share);
-                            } else if (this.has_screen_share() && this.consumer_uuid_screen_share == client.uuid && !producer_id_screen_share) {
+                            } else if (this.hasScreenShare() && this.consumerUuidScreenShare == client.uuid && !producer_id_screen_share) {
                                 this.close_screen_share();
                                 client.screen_shared = false;
                             }
@@ -206,8 +208,8 @@ export class LagoonService {
                 await this.consume(client.uuid, client.producer_id);
             }
             if (client.producer_id_screen_share) {
-                this.has_screen_share.set(true);
-                this.consumer_uuid_screen_share = client.uuid;
+                this.hasScreenShare.set(true);
+                this.consumerUuidScreenShare = client.uuid;
                 this.consume(client.uuid, client.producer_id_screen_share);
             }
         }
@@ -267,8 +269,8 @@ export class LagoonService {
                     return new Map(m);
                 });
             } else {
-                this.consumer_screen_share = consumer;
-                this.stream_screen_share.set(await this.videoService.createStream(consumer.track));
+                this.consumerScreenShare = consumer;
+                this.streamScreenShare.set(await this.videoService.createStream(consumer.track));
                 this.clients.update((m) => {
                     let c = m.get(client_uuid);
                     if (c) {
@@ -372,16 +374,16 @@ export class LagoonService {
     }
 
     public async screen_share() {
-        if (!this.has_screen_share() && this.producer_transport) {
-            this.has_screen_share.set(true);
+        if (!this.hasScreenShare() && this.producer_transport) {
+            this.hasScreenShare.set(true);
             const stream = await this.videoService.screen_share();
-            this.self_sceen_share.set(true);
+            this.selfScreenShare.set(true);
             if (stream) {
                 const vTrack = stream?.getVideoTracks()[0];
-                this.producer_screen_share = await this.producer_transport.produce({ track: vTrack });
+                this.producerScreenShare = await this.producer_transport.produce({ track: vTrack });
                 vTrack.addEventListener('ended', () => this.stop_screen_share());
-                this.producer_screen_share.resume();
-                this.stream_screen_share.set(stream);
+                this.producerScreenShare.resume();
+                this.streamScreenShare.set(stream);
                 this.refreshSvg();
             } else {
                 this.close_screen_share();
@@ -390,22 +392,22 @@ export class LagoonService {
     }
 
     public async stop_screen_share() {
-        if (this.self_sceen_share()) {
+        if (this.selfScreenShare()) {
             this.close_screen_share();
         }
     }
 
     public async close_screen_share() {
-        if (this.self_sceen_share()) await this.send('sync_client_state', { is_muted: this.isMuted(), is_deafened: this.isDeafened(), want_stop_screen_share: true });;
-        this.has_screen_share.set(false);
-        this.self_sceen_share.set(false);
-        this.producer_screen_share?.close();
-        this.consumer_screen_share?.close();
-        this.producer_screen_share = undefined;
-        this.consumer_screen_share = undefined;
-        this.consumer_uuid_screen_share = '';
-        this.stream_screen_share()?.getTracks().forEach((t) => t.stop());
-        this.stream_screen_share.set(null);
+        if (this.selfScreenShare()) await this.send('sync_client_state', { is_muted: this.isMuted(), is_deafened: this.isDeafened(), want_stop_screen_share: true });;
+        this.hasScreenShare.set(false);
+        this.selfScreenShare.set(false);
+        this.producerScreenShare?.close();
+        this.consumerScreenShare?.close();
+        this.producerScreenShare = undefined;
+        this.consumerScreenShare = undefined;
+        this.consumerUuidScreenShare = '';
+        this.streamScreenShare()?.getTracks().forEach((t) => t.stop());
+        this.streamScreenShare.set(null);
         this.refreshSvg(true);
     }
 
@@ -524,7 +526,6 @@ export class LagoonService {
     }
 
     public async disconnect() {
-        // `ws.close()` triggers `onclose`, which calls back here: only clean up once.
         if (this.disconnected()) {
             return;
         }
@@ -556,6 +557,12 @@ export class LagoonService {
         this.producer_transport = undefined;
         this.consumers_transport = undefined;
         this.producer = undefined;
+
+        this.isMuted.set(false);
+        this.isDeafened.set(false);
+        this.isForceMuted.set(false);
+        this.isForceDeafened.set(false);
+        this.isFullScreen.set(false);
 
         this.noSleep.disable();
         this.audioService.unload();
