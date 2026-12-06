@@ -8,7 +8,7 @@ export class VideoService {
     async screen_share(): Promise<MediaStream | null> {
         try {
             const stream = await navigator.mediaDevices.getDisplayMedia({
-                video: {width: 1920, height: 1080},
+                video: {width: 1920, height: 1080, frameRate: {ideal: 60}},
             });
             this.canStream.set(true);
             return stream;

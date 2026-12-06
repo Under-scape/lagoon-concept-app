@@ -997,6 +997,7 @@
                 &.talk .div-profile-picture::after {
                     position: absolute;
                     content: '';
+                    z-index: 2;
                     width: calc(100% - 0.188rem * 2);
                     left: 0;
                     top: 0;
