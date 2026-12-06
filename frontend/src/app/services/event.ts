@@ -8,6 +8,7 @@ interface DateEvent {
 
 @Service()
 export class EventService {
+    
     private static EVENTS: DateEvent[] = [
         {
             start: { day: 1, month: 12 },
@@ -16,7 +17,17 @@ export class EventService {
         }
     ];
 
+    load() {
+
+    }
+
+    unload() {
+        
+    }
+
     getClass(date: Date = new Date()): string {
+        
+
         const day = date.getDate();
         const month = date.getMonth() + 1;
 
@@ -30,4 +41,68 @@ export class EventService {
 
         return event?.className ?? 'none-event';
     }
+
+    updateFlakeEvent() {
+        
+    }
 }
+    // const canvas = document.getElementById("snowCanvas");
+    // const ctx = canvas.getContext("2d");
+
+    // let width = (canvas.width = window.innerWidth);
+    // let height = (canvas.height = window.innerHeight);
+
+    // window.addEventListener("resize", () => {
+    //   width = canvas.width = window.innerWidth;
+    //   height = canvas.height = window.innerHeight;
+    // });
+
+    // const flakeCount = 120;
+    // const flakes = [];
+
+    // function createFlake(randomY = true) {
+    //   return {
+    //     x: Math.random() * width,
+    //     y: randomY ? Math.random() * height : -10,
+    //     radius: Math.random() * 3.5 + 1,
+    //     speedY: Math.random() * 1.5 + 0.6,
+    //     drift: Math.random() * 0.8 - 0.4,
+    //     angle: Math.random() * Math.PI * 2,
+    //     swing: Math.random() * 0.02 + 0.005,
+    //     opacity: Math.random() * 0.6 + 0.4
+    //   };
+    // }
+
+    // for (let i = 0; i < flakeCount; i++) {
+    //   flakes.push(createFlake(true));
+    // }
+
+    // function update() {
+    //   ctx.clearRect(0, 0, width, height);
+
+    //   for (let i = 0; i < flakes.length; i++) {
+    //     const f = flakes[i];
+    //     f.angle += f.swing;
+    //     f.y += f.speedY;
+    //     f.x += Math.sin(f.angle) * 0.6 + f.drift;
+
+    //     if (f.y > height + f.radius) {
+    //       flakes[i] = createFlake(false);
+    //     }
+
+    //     if (f.x > width + f.radius) {
+    //       f.x = -f.radius;
+    //     } else if (f.x < -f.radius) {
+    //       f.x = width + f.radius;
+    //     }
+
+    //     ctx.beginPath();
+    //     ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+    //     ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+    //     ctx.fill();
+    //   }
+
+    //   requestAnimationFrame(update);
+    // }
+
+    // update();

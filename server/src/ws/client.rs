@@ -323,6 +323,42 @@ impl Client {
                                             }
                                         }
 
+                                        if self.router.has_screen_share().load(Ordering::Relaxed) {
+                                            let clients =
+                                                self.router().clients().read().await.clone();
+                                            let client_sc = clients
+                                                .get(
+                                                    &self
+                                                        .router
+                                                        .client_uuid_screen_share()
+                                                        .read()
+                                                        .await
+                                                        .clone(),
+                                                )
+                                                .unwrap();
+                                            let producer = client_sc
+                                                .producer_screen_share()
+                                                .read()
+                                                .await
+                                                .clone()
+                                                .unwrap();
+                                            self.send(WsResponse {
+                                                kind: WsResponseKind::ScreenShare {
+                                                    status: ScreenShareState::START,
+                                                    uuid: Some(
+                                                        self.router
+                                                            .screen_share_uuid()
+                                                            .read()
+                                                            .await
+                                                            .clone(),
+                                                    ),
+                                                    producer_id: Some(producer.id()),
+                                                    client_uuid: client_sc.uuid().clone(),
+                                                },
+                                                transaction_uuid: Uuid::new_v4().to_string(),
+                                            });
+                                        }
+
                                         self.send(WsResponse {
                                             kind: WsResponseKind::FetchClients { clients },
                                             transaction_uuid: uuid.clone(),
@@ -364,68 +400,92 @@ impl Client {
                                     }
                                     false
                                 }
-                                WsRequestKind::ScreenShare { action } => {
-                                    match action {
-                                        ScreenShareState::START => {
-                                            if !self
-                                                .router
-                                                .has_screen_share()
-                                                .load(Ordering::Relaxed)
-                                                && self
+                                WsRequestKind::ScreenShare { status } => {
+                                    if self.connected {
+                                        match status {
+                                            ScreenShareState::START => {
+                                                if !self
                                                     .router
-                                                    .client_uuid_screen_share()
-                                                    .read()
-                                                    .await
-                                                    .clone()
-                                                    .len()
-                                                    == 0
-                                            {
-                                                *self
-                                                    .router
-                                                    .client_uuid_screen_share()
-                                                    .write()
-                                                    .await = self.uuid.clone();
-                                                let screen_share_uuid = Uuid::new_v4().to_string();
-                                                *self.router.screen_share_uuid().write().await =
-                                                    screen_share_uuid.clone();
+                                                    .has_screen_share()
+                                                    .load(Ordering::Relaxed)
+                                                    && self
+                                                        .router
+                                                        .client_uuid_screen_share()
+                                                        .read()
+                                                        .await
+                                                        .clone()
+                                                        .len()
+                                                        == 0
+                                                    || *self.session.clone().unwrap().is_admin()
+                                                {
+                                                    if self
+                                                        .router
+                                                        .has_screen_share()
+                                                        .load(Ordering::Relaxed)
+                                                    {
+                                                        self.router.close_stream().await;
+                                                    }
+                                                    *self
+                                                        .router
+                                                        .client_uuid_screen_share()
+                                                        .write()
+                                                        .await = self.uuid.clone();
+                                                    let screen_share_uuid =
+                                                        Uuid::new_v4().to_string();
+                                                    *self
+                                                        .router
+                                                        .screen_share_uuid()
+                                                        .write()
+                                                        .await = screen_share_uuid.clone();
+                                                    self.send(WsResponse {
+                                                        kind: WsResponseKind::ScreenShare {
+                                                            status: ScreenShareState::ACCEPT,
+                                                            producer_id: None,
+                                                            client_uuid: self.uuid.clone(),
+                                                            uuid: Some(screen_share_uuid),
+                                                        },
+                                                        transaction_uuid: uuid.clone(),
+                                                    });
+                                                } else {
+                                                    self.send(WsResponse {
+                                                        kind: WsResponseKind::ScreenShare {
+                                                            status: ScreenShareState::REJECT,
+                                                            producer_id: None,
+                                                            client_uuid: self.uuid.clone(),
+                                                            uuid: None,
+                                                        },
+                                                        transaction_uuid: uuid.clone(),
+                                                    });
+                                                }
+                                            }
+                                            ScreenShareState::STOP => {
+                                                self.close_screen_share().await;
                                                 self.send(WsResponse {
                                                     kind: WsResponseKind::ScreenShare {
                                                         status: ScreenShareState::ACCEPT,
-                                                        producer_id_screen_share: None,
-                                                        client_uuid: self.uuid.clone(),
-                                                        uuid: Some(screen_share_uuid),
-                                                    },
-                                                    transaction_uuid: uuid.clone(),
-                                                });
-                                            } else {
-                                                self.send(WsResponse {
-                                                    kind: WsResponseKind::ScreenShare {
-                                                        status: ScreenShareState::REJECT,
-                                                        producer_id_screen_share: None,
+                                                        producer_id: None,
                                                         client_uuid: self.uuid.clone(),
                                                         uuid: None,
                                                     },
                                                     transaction_uuid: uuid.clone(),
                                                 });
                                             }
-                                        }
-                                        ScreenShareState::STOP => {
-                                            self.close_screen_share().await;
-                                        }
-                                        _ => {
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::ScreenShare {
-                                                    status: ScreenShareState::REJECT,
-                                                    producer_id_screen_share: None,
-                                                    client_uuid: self.uuid.clone(),
-                                                    uuid: None,
-                                                },
-                                                transaction_uuid: uuid.clone(),
-                                            });
-                                        }
-                                    };
-
-                                    false
+                                            _ => {
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::ScreenShare {
+                                                        status: ScreenShareState::REJECT,
+                                                        producer_id: None,
+                                                        client_uuid: self.uuid.clone(),
+                                                        uuid: None,
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                            }
+                                        };
+                                        false
+                                    } else {
+                                        true
+                                    }
                                 }
                             };
 
@@ -505,7 +565,7 @@ impl Client {
                                     c.send(WsResponse {
                                         kind: WsResponseKind::ScreenShare {
                                             status: ScreenShareState::START,
-                                            producer_id_screen_share: Some(producer.id()),
+                                            producer_id: Some(producer.id()),
                                             client_uuid: self.uuid.clone(),
                                             uuid: Some(
                                                 self.router
@@ -538,26 +598,34 @@ impl Client {
                 .consume(ConsumerOptions::new(producer_id, rtp_capabilities))
                 .await;
 
-            if let Some(consumer) = consumer.ok() {
-                self.consumers
-                    .write()
-                    .await
-                    .insert(producer_id, consumer.clone());
+            return match consumer {
+                Ok(consumer) => {
+                    self.consumers
+                        .write()
+                        .await
+                        .insert(producer_id, consumer.clone());
 
-                if consumer.kind() == MediaKind::Audio {
-                    if self.is_deafened.load(Ordering::Relaxed)
-                        || self.is_force_deafened.load(Ordering::Relaxed)
-                    {
-                        let _ = consumer.pause().await;
-                    } else {
-                        let _ = consumer.resume().await;
+                    if consumer.kind() == MediaKind::Audio {
+                        if self.is_deafened.load(Ordering::Relaxed)
+                            || self.is_force_deafened.load(Ordering::Relaxed)
+                        {
+                            let _ = consumer.pause().await;
+                        } else {
+                            let _ = consumer.resume().await;
+                        }
                     }
-                }
 
-                return Some(consumer);
-            }
+                    Some(consumer)
+                }
+                Err(e) => {
+                    logger::log_error(&e.to_string());
+
+                    None
+                }
+            };
         }
 
+        logger::log_error(&format!("No consumer transport for {}", self.uuid));
         None
     }
 
@@ -574,8 +642,8 @@ impl Client {
                     kind: WsResponseKind::ScreenShare {
                         status: ScreenShareState::STOP,
                         client_uuid: self.uuid.clone(),
-                        producer_id_screen_share: None,
-                        uuid: Some(self.router.screen_share_uuid().read().await.clone())
+                        producer_id: None,
+                        uuid: Some(self.router.screen_share_uuid().read().await.clone()),
                     },
                     transaction_uuid: Uuid::new_v4().to_string(),
                 });

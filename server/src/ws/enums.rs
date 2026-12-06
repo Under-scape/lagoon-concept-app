@@ -47,7 +47,7 @@ pub enum WsRequestKind {
         is_deafened: bool,
     },
     ScreenShare {
-        action: ScreenShareState,
+        status: ScreenShareState,
     },
 }
 
@@ -111,7 +111,7 @@ pub enum WsResponseKind {
     ScreenShare {
         status: ScreenShareState,
         uuid: Option<String>,
-        producer_id_screen_share: Option<ProducerId>,
+        producer_id: Option<ProducerId>,
         client_uuid: String,
     },
 }

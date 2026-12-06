@@ -21,10 +21,8 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::{
-    utils::{config::Config, logger},
-    ws::{
-        client::Client,
-        enums::{WsResponse, WsResponseKind},
+    utils::{config::Config, logger}, ws::{
+        client::Client, enums::{WsResponse, WsResponseKind},
     },
 };
 
