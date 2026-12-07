@@ -21,7 +21,7 @@ export type Room = { clients: ClientState[], name: string, max_connected: number
 export class Api {
 
     private readonly http = inject(HttpClient);
-    private readonly api_url = isDevMode() ? 'http://localhost:3030/api' : '/api'
+    public readonly api_url = isDevMode() ? 'http://localhost:3030/api' : '/api'
 
     public user = signal<User>({id: '', display_name: '', avatar: '', is_admin: false});
     public room = signal<Room>({clients: [], name: '', max_connected: 5});

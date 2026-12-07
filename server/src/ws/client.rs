@@ -338,27 +338,30 @@ impl Client {
                                                         .clone(),
                                                 )
                                                 .unwrap();
+
+
                                             let producer = client_sc
                                                 .producer_screen_share()
                                                 .read()
                                                 .await
-                                                .clone()
-                                                .unwrap();
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::ScreenShare {
-                                                    status: ScreenShareState::START,
-                                                    uuid: Some(
-                                                        self.router
-                                                            .screen_share_uuid()
-                                                            .read()
-                                                            .await
-                                                            .clone(),
-                                                    ),
-                                                    producer_id: Some(producer.id()),
-                                                    client_uuid: client_sc.uuid().clone(),
-                                                },
-                                                transaction_uuid: Uuid::new_v4().to_string(),
-                                            });
+                                                .clone();
+                                            if let Some(producer) = producer {
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::ScreenShare {
+                                                        status: ScreenShareState::START,
+                                                        uuid: Some(
+                                                            self.router
+                                                                .screen_share_uuid()
+                                                                .read()
+                                                                .await
+                                                                .clone(),
+                                                        ),
+                                                        producer_id: Some(producer.id()),
+                                                        client_uuid: client_sc.uuid().clone(),
+                                                    },
+                                                    transaction_uuid: Uuid::new_v4().to_string(),
+                                                });
+                                            }
                                         }
 
                                         self.send(WsResponse {
@@ -490,7 +493,7 @@ impl Client {
                                     }
                                 }
                                 WsRequestKind::Message { content } => {
-                                    if content.len() < 255 {
+                                    if content.len() < 255 && content.len() > 0 {
                                         if self.connected {
                                             let clients =
                                                 self.router.clients().read().await.clone();

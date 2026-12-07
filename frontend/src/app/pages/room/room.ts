@@ -5,6 +5,7 @@ import { VideoService } from '../../services/video';
 import { AudioService } from '../../services/audio';
 import { EventService } from '../../services/event';
 import { ConnectComponent } from '../../components/room/connect-component/connect-component';
+import { ChatService } from '../../services/chat';
 
 @Component({
     imports: [ConnectComponent],
@@ -19,6 +20,7 @@ export class Room implements OnInit, OnDestroy {
     public readonly videoService = inject(VideoService);
     public readonly audioService = inject(AudioService);
     public readonly eventService = inject(EventService);
+    public readonly chatService = inject(ChatService);
 
     ngOnInit(): void {
         this.eventService.load();
@@ -47,6 +49,18 @@ export class Room implements OnInit, OnDestroy {
 
     public uuidToSingleNumber(uuid: string) {
         return Number(BigInt("0x" + uuid.replace(/-/g, "")) % 10n);
+    }
+    
+
+    messageInput = signal("");
+    public updateMessage(v: string) {
+        this.messageInput.set(v);
+    }
+    public sendMessage() {
+        if (this.messageInput().length > 0) {
+            this.lagoonService.send('message', {content: this.messageInput()});
+            this.messageInput.set('');
+        }
     }
 }
 

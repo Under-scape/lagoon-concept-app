@@ -24,7 +24,9 @@ export class EventService {
     }
 
     unload() {
-
+        if (this.getClass() == 'chrismas-event') {
+            this.unloadFlakeEvent();
+        }
     }
 
     getClass(date: Date = new Date()): string {
@@ -69,6 +71,13 @@ export class EventService {
         };
     }
 
+    private resizeFlakeEventHandler = () => this.resizeFlakeEvent();
+
+    private resizeFlakeEvent() {
+        this.windowWidth = window.innerWidth;
+        this.windowHeight = window.innerHeight;
+    }
+
     private loadFlakeEvent() {
         this.flakeImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EventService.FLAKE_SVG)}`;
         for (let i = 0; i < this.flakeCount; i++) {
@@ -76,6 +85,12 @@ export class EventService {
         }
 
         this.updateFlakeEvent();
+
+        window.addEventListener('resize', this.resizeFlakeEventHandler);
+    }
+
+    private unloadFlakeEvent() {
+        window.removeEventListener('resize', this.resizeFlakeEventHandler);
     }
 
     updateFlakeEvent() {

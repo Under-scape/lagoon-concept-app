@@ -9,6 +9,7 @@ import { CookieService } from 'ngx-cookie-service';
 import { Api, ClientState } from './api';
 import hark from "hark";
 import { VideoService } from './video';
+import { ChatService } from './chat';
 
 type Client = {
     uuid: string,
@@ -42,6 +43,7 @@ export class LagoonService {
     private readonly audioService = inject(AudioService);
     private readonly cookieService = inject(CookieService);
     private readonly videoService = inject(VideoService);
+    private readonly chatService = inject(ChatService);
     private readonly api = inject(Api);
 
     // Internal
@@ -173,6 +175,7 @@ export class LagoonService {
                         }
                     }
                 } else if (data.kind == 'message') {
+                    this.chatService.addMessage(data.data);
                     console.log(`${data.data.author_name} >> ${data.data.content}`);
                 }
             }

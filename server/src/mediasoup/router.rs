@@ -129,13 +129,14 @@ impl LagoonRouter {
             "Client #{} has logged out.",
             session.display_name()
         ));
-
-        self.clients.write().await.remove(client.uuid());
         
         if self.has_screen_share.load(Ordering::Relaxed) && self.client_uuid_screen_share().read().await.clone() == client.uuid().clone()
         {
             self.close_screen_share().await;
         }
+        
+        self.clients.write().await.remove(client.uuid());
+        
 
         for c in self.clients.read().await.values() {
             let uuid = Uuid::new_v4().to_string();

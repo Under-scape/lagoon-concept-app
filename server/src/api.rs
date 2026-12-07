@@ -6,6 +6,7 @@ use crate::{mediasoup::manager::MediaSoupManager, utils::config::Config};
 pub mod login;
 pub mod room;
 pub mod users;
+pub mod proxy;
 
 pub fn routes(
     config: Config,
@@ -15,6 +16,7 @@ pub fn routes(
         users::route(config.clone()) // Users API
             .or(login::route(config.clone()))
             .or(room::route(config.clone(), mediasoup_manager.clone()))
+            .or(proxy::route())
             .or(warp::any()
                 .map(|| warp::reply::json(&json!({"status": 404, "message": "Not Found"})))), // API Not found
     )
