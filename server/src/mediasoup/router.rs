@@ -131,6 +131,11 @@ impl LagoonRouter {
         ));
 
         self.clients.write().await.remove(client.uuid());
+        
+        if self.has_screen_share.load(Ordering::Relaxed) && self.client_uuid_screen_share().read().await.clone() == client.uuid().clone()
+        {
+            self.close_screen_share().await;
+        }
 
         for c in self.clients.read().await.values() {
             let uuid = Uuid::new_v4().to_string();
@@ -142,12 +147,6 @@ impl LagoonRouter {
             });
         }
 
-        if client.producer_screen_share().read().await.is_some()
-            && self.has_screen_share.load(Ordering::Relaxed)
-        {
-            self.has_screen_share.store(false, Ordering::Relaxed);
-            *self.client_uuid_screen_share.write().await = "".to_string();
-        }
     }
 
     pub async fn add_client(&self, client: Client) {

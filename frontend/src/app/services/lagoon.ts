@@ -172,6 +172,8 @@ export class LagoonService {
                             this.clients.set(new Map(clients))
                         }
                     }
+                } else if (data.kind == 'message') {
+                    console.log(`${data.data.author_name} >> ${data.data.content}`);
                 }
             }
         });
