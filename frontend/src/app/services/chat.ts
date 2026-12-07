@@ -7,6 +7,7 @@ type Message = {
     author_uuid: string;
     author_avatar: string;
     author_name: string;
+    author_is_admin: boolean;
 };
 
 @Service()
@@ -22,8 +23,13 @@ export class ChatService {
             v.push(data);
             return [...v];
         });
+
+        const div = document.querySelector(".div-flex-messages-scroll") as HTMLDivElement | undefined;
+        if (div) {
+            setTimeout(() => div.scrollTo({ top: div.scrollHeight, behavior: 'smooth' }), 100);
+        }
     }
-    
+
     toHtml(text: string): string {
         let html = '';
         let last = 0;

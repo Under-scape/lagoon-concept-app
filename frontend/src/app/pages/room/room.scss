@@ -960,20 +960,20 @@ svg.polygon {
     .div-flex-messages-scroll {
         display: flex;
         flex-direction: column;
-        justify-content: flex-end;
-        align-items: flex-start;
+        justify-content: flex-start;
+        align-items: stretch;
         gap: 10px;
 
         flex: 1 1 0;
         align-self: stretch;
 
+        min-width: 0;
         min-height: 0;
-        overflow-y: auto;
         overflow-x: hidden;
+        overflow-y: auto;
 
         &::-webkit-scrollbar {
-            width: 2px;
-
+            width: 3px;
         }
 
         &::-webkit-scrollbar-track {
@@ -984,24 +984,25 @@ svg.polygon {
             background: var(--color-hover);
         }
 
-
-        & {
-            scrollbar-width: thin;
-            scrollbar-color: var(--color-hover) var(--color-background);
-        }
-
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-hover) var(--color-background);
 
         .div-message-flex {
             display: flex;
-            padding: 10px;
             flex-direction: column;
             align-items: flex-start;
             align-self: stretch;
+
+            flex: 0 0 auto;
+            min-width: 0;
+
+            padding: 10px;
             border-radius: 7.5px;
             border: 1px solid transparent;
+            box-sizing: border-box;
 
             &:hover {
-                border: 1px solid var(--color-stroke);
+                border-color: var(--color-stroke);
                 background: var(--color-container);
             }
 
@@ -1011,14 +1012,16 @@ svg.polygon {
                 gap: 10px;
                 align-self: stretch;
 
+                min-width: 0;
+
                 .div-profile-picture {
-                    width: 40.0px;
-                    height: 40.0px;
+                    flex: 0 0 40px;
+                    width: 40px;
+                    height: 40px;
                     border-radius: 90px;
                     background-position: center center !important;
                     background-size: cover !important;
                     background-color: var(--color-container);
-
                 }
 
                 .div-content-flex {
@@ -1026,8 +1029,9 @@ svg.polygon {
                     flex-direction: column;
                     align-items: flex-start;
                     gap: 5px;
+
                     position: relative;
-                    flex: 1 0 0;
+                    flex: 1 1 0;
                     min-width: 0;
                     max-width: 100%;
 
@@ -1035,7 +1039,6 @@ svg.polygon {
                         color: var(--color-text);
                         font-family: Sora;
                         font-size: 12px;
-                        font-style: normal;
                         font-weight: 400;
                         line-height: normal;
                     }
@@ -1045,17 +1048,27 @@ svg.polygon {
                         color: var(--color-text);
                         font-family: Sora;
                         font-size: 12px;
-                        font-style: normal;
                         font-weight: 200;
                         line-height: normal;
+                        overflow-wrap: anywhere;
                     }
 
+                    .div-msg-content {
+                        width: fit-content;
+                        max-width: 100%;
+                        min-width: 0;
+                        box-sizing: border-box;
+
+                        img,
+                        video {
+                            display: block;
+                            max-width: 100%;
+                            height: auto;
+                        }
+                    }
                 }
-
             }
-
         }
-
     }
 
     .div-flex-input-chat {

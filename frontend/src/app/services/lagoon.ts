@@ -176,7 +176,6 @@ export class LagoonService {
                     }
                 } else if (data.kind == 'message') {
                     this.chatService.addMessage(data.data);
-                    console.log(`${data.data.author_name} >> ${data.data.content}`);
                 }
             }
         });

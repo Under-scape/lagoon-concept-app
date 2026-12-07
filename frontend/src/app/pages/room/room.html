@@ -205,7 +205,7 @@
                     <div class="div-profile-picture" [style]="'background: url('+msg.author_avatar+')'"></div>
                     <div class="div-content-flex">
                         <h4>{{msg.author_name}}</h4>
-                        <p [innerHTML]="chatService.toHtml(msg.content)"></p>
+                        <p [style]="msg.author_uuid == 'SYSTEM' ? 'color: red;': ''"[innerHTML]="chatService.toHtml(msg.content)"></p>
                     </div>
                 </div>
             </div>
