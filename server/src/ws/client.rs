@@ -24,10 +24,16 @@ use uuid::Uuid;
 use warp::filters::ws::{Message, WebSocket};
 
 use crate::{
-    api::{login::SessionJwt, users::me::decode_jwt}, mediasoup::{manager::MediaSoupManager, router::LagoonRouter}, utils::{
+    api::{login::SessionJwt, users::me::decode_jwt},
+    mediasoup::{manager::MediaSoupManager, router::LagoonRouter},
+    utils::{
         config::Config,
         logger::{self, log_info},
-    }, ws::{body::{WsRequest, WsRequestKind, WsResponse, WsResponseKind}, states::{ClientState, ScreenShareState}}
+    },
+    ws::{
+        body::{WsRequest, WsRequestKind, WsResponse, WsResponseKind},
+        states::{ClientState, ScreenShareState},
+    },
 };
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -314,7 +320,8 @@ impl Client {
                                         let mut clients: Vec<ClientState> = vec![];
                                         for client in router_clients.values() {
                                             if client.uuid().clone() != self.uuid().clone() {
-                                                clients.push(ClientState::from_client(&client).await);
+                                                clients
+                                                    .push(ClientState::from_client(&client).await);
                                             }
                                         }
 
@@ -482,7 +489,30 @@ impl Client {
                                         true
                                     }
                                 }
+                                WsRequestKind::Message { content } => {
+                                    if self.connected {
+                                        let clients = self.router.clients().read().await.clone();
+                                        let session = self.session.clone().unwrap();
+
+                                        for c in clients.values() {
+                                            c.send(WsResponse {
+                                                kind: WsResponseKind::Message {
+                                                    content: content.clone(),
+                                                    author_uuid: self.uuid.clone(),
+                                                    author_name: session.display_name().clone(),
+                                                    author_avatar: session.avatar().clone(),
+                                                    author_is_admin: *session.is_admin(),
+                                                },
+                                                transaction_uuid: uuid.clone(),
+                                            });
+                                        }
+                                    }
+
+                                    false
+                                }
                             };
+
+                            // End of match ===========================================
 
                             if breakable {
                                 break;
@@ -505,6 +535,8 @@ impl Client {
             self.uuid.clone()
         ));
     }
+
+    // ==================================================================================
 
     pub fn set_transport(&mut self, transport: WebRtcTransport, is_producer: bool) -> bool {
         if is_producer && self.producer_transport.is_none() {
@@ -623,7 +655,7 @@ impl Client {
         logger::log_error(&format!("No consumer transport for {}", self.uuid));
         None
     }
-    
+
     pub async fn close_screen_share(&self) {
         *self.producer_screen_share.write().await = None;
         *self.router.client_uuid_screen_share().write().await = "".to_string();

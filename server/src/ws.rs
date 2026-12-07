@@ -2,9 +2,9 @@ use warp::{Filter, filters::ws::Ws, reject::Rejection, reply::Reply};
 
 use crate::{mediasoup::manager::MediaSoupManager, utils::config::Config, ws::client::Client};
 
+pub mod body;
 pub mod client;
 pub mod states;
-pub mod body;
 
 pub fn route(
     config: Config,

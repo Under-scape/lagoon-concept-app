@@ -20,7 +20,14 @@ use mediasoup::{
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
-use crate::{utils::{config::Config, logger}, ws::{body::{WsResponse, WsResponseKind}, client::Client, states::ClientState}};
+use crate::{
+    utils::{config::Config, logger},
+    ws::{
+        body::{WsResponse, WsResponseKind},
+        client::Client,
+        states::ClientState,
+    },
+};
 
 #[derive(Clone, Getters, Debug)]
 #[getset(get = "pub")]

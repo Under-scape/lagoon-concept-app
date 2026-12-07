@@ -1,4 +1,12 @@
-use mediasoup::{consumer::ConsumerId, producer::ProducerId, transport::TransportId, types::{data_structures::{DtlsParameters, IceCandidate, IceParameters}, rtp_parameters::{MediaKind, RtpCapabilities, RtpCapabilitiesFinalized, RtpParameters}}};
+use mediasoup::{
+    consumer::ConsumerId,
+    producer::ProducerId,
+    transport::TransportId,
+    types::{
+        data_structures::{DtlsParameters, IceCandidate, IceParameters},
+        rtp_parameters::{MediaKind, RtpCapabilities, RtpCapabilitiesFinalized, RtpParameters},
+    },
+};
 use serde::{Deserialize, Serialize};
 
 use crate::ws::states::{ClientState, ScreenShareState};
@@ -46,6 +54,13 @@ pub enum WsResponseKind {
         producer_id: Option<ProducerId>,
         client_uuid: String,
     },
+    Message {
+        content: String,
+        author_uuid: String,
+        author_name: String,
+        author_avatar: String,
+        author_is_admin: bool,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -54,7 +69,6 @@ pub struct WsResponse {
     pub kind: WsResponseKind,
     pub transaction_uuid: String,
 }
-
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", content = "data", rename_all = "snake_case")]
@@ -85,6 +99,9 @@ pub enum WsRequestKind {
     },
     ScreenShare {
         status: ScreenShareState,
+    },
+    Message {
+        content: String,
     },
 }
 
