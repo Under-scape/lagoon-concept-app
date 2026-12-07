@@ -139,6 +139,7 @@ impl LagoonRouter {
             && self.has_screen_share.load(Ordering::Relaxed)
         {
             self.has_screen_share.store(false, Ordering::Relaxed);
+            *self.client_uuid_screen_share.write().await = "".to_string();
         }
     }
 
