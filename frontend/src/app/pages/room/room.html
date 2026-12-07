@@ -1,113 +1,31 @@
-<div class="room">
-    @if (lagoonService.disconnected()) {
-    <div class="menu">
-        <h1>
-            {{api.room().name}}
-        </h1>
-        <button (click)="connect()">
-            Connect to room
-        </button>
-        <div class="div-container-users">
-            @for (u of [...api.room().clients]; track $index) {
-            <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted']">
-                <div class="div-profile-picture" id="avatar1" [style]="'background: url('+u.avatar+')'">
-                    <div class="div-attribut"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>{{u.display_name}}</h4>
-                    @if (u.is_admin) {
-                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                    }
-                </div>
-            </div>
-            }
+@if (lagoonService.disconnected()) {
+<app-connect-component />
+} @else {
+<div class="div-page-responsive-container">
+    <div class="div-left-sidebar-container">
+        <div class="div-header-text-flex">
+            <div class="div-icon"></div>
+            <h4>About this Channel</h4>
         </div>
-    </div>
-    } @else {
-    <div class="div-page-responsive-container">
-        <div class="div-left-sidebar-container">
-            <div class="div-header-text-flex">
-                <div class="div-icon"></div>
-                <h4>About this Channel</h4>
-            </div>
-            <div class="div-channel-info">
-                <div class="div-flex-name-container">
-                    <div class="div-flex-name">
-                        <h3>{{api.room().name}}</h3>
-                    </div>
-                    <div class="div-btns-container">
-                        <button (mouseenter)="audioService.playSoundHz(80)" (click)="copyLink()"
-                            [class]="['share', 'info-bulle', copied() && 'active']" data-info-bulle="Share">
-                            <svg width="20" height="22" viewBox="0 0 20 22" fill="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <path
-                                    d="M6.58984 12.51L13.4198 16.49M13.4098 5.51001L6.58984 9.49001M19 4C19 5.65685 17.6569 7 16 7C14.3431 7 13 5.65685 13 4C13 2.34315 14.3431 1 16 1C17.6569 1 19 2.34315 19 4ZM7 11C7 12.6569 5.65685 14 4 14C2.34315 14 1 12.6569 1 11C1 9.34315 2.34315 8 4 8C5.65685 8 7 9.34315 7 11ZM19 18C19 19.6569 17.6569 21 16 21C14.3431 21 13 19.6569 13 18C13 16.3431 14.3431 15 16 15C17.6569 15 19 16.3431 19 18Z"
-                                    stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-
-                        </button>
-                        <!-- TODO For Admin -->
-                        @if (api.user().is_admin) {
-                        <button class="settings info-bulle" data-info-bulle="Settings"
-                            (mouseenter)="audioService.playSoundHz(120)">
-
-                            <svg width="21" height="22" viewBox="0 0 21 22" fill="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <path
-                                    d="M10.2376 1H9.79758C9.26715 1 8.75844 1.21071 8.38337 1.58579C8.00829 1.96086 7.79758 2.46957 7.79758 3V3.18C7.79722 3.53073 7.70464 3.87519 7.52912 4.17884C7.3536 4.48248 7.10132 4.73464 6.79758 4.91L6.36758 5.16C6.06354 5.33554 5.71865 5.42795 5.36758 5.42795C5.01651 5.42795 4.67162 5.33554 4.36758 5.16L4.21758 5.08C3.75864 4.81526 3.21342 4.74344 2.70158 4.88031C2.18975 5.01717 1.75313 5.35154 1.48758 5.81L1.26758 6.19C1.00284 6.64893 0.931024 7.19416 1.06789 7.706C1.20475 8.21783 1.53912 8.65445 1.99758 8.92L2.14758 9.02C2.44986 9.19451 2.7012 9.44509 2.87663 9.74683C3.05206 10.0486 3.14547 10.391 3.14758 10.74V11.25C3.14898 11.6024 3.05723 11.949 2.88162 12.2545C2.70602 12.5601 2.45279 12.8138 2.14758 12.99L1.99758 13.08C1.53912 13.3456 1.20475 13.7822 1.06789 14.294C0.931024 14.8058 1.00284 15.3511 1.26758 15.81L1.48758 16.19C1.75313 16.6485 2.18975 16.9828 2.70158 17.1197C3.21342 17.2566 3.75864 17.1847 4.21758 16.92L4.36758 16.84C4.67162 16.6645 5.01651 16.5721 5.36758 16.5721C5.71865 16.5721 6.06354 16.6645 6.36758 16.84L6.79758 17.09C7.10132 17.2654 7.3536 17.5175 7.52912 17.8212C7.70464 18.1248 7.79722 18.4693 7.79758 18.82V19C7.79758 19.5304 8.00829 20.0391 8.38337 20.4142C8.75844 20.7893 9.26715 21 9.79758 21H10.2376C10.768 21 11.2767 20.7893 11.6518 20.4142C12.0269 20.0391 12.2376 19.5304 12.2376 19V18.82C12.2379 18.4693 12.3305 18.1248 12.506 17.8212C12.6816 17.5175 12.9338 17.2654 13.2376 17.09L13.6676 16.84C13.9716 16.6645 14.3165 16.5721 14.6676 16.5721C15.0187 16.5721 15.3635 16.6645 15.6676 16.84L15.8176 16.92C16.2765 17.1847 16.8217 17.2566 17.3336 17.1197C17.8454 16.9828 18.282 16.6485 18.5476 16.19L18.7676 15.8C19.0323 15.3411 19.1041 14.7958 18.9673 14.284C18.8304 13.7722 18.496 13.3356 18.0376 13.07L17.8876 12.99C17.5824 12.8138 17.3291 12.5601 17.1535 12.2545C16.9779 11.949 16.8862 11.6024 16.8876 11.25V10.75C16.8862 10.3976 16.9779 10.051 17.1535 9.74549C17.3291 9.43994 17.5824 9.18621 17.8876 9.01L18.0376 8.92C18.496 8.65445 18.8304 8.21783 18.9673 7.706C19.1041 7.19416 19.0323 6.64893 18.7676 6.19L18.5476 5.81C18.282 5.35154 17.8454 5.01717 17.3336 4.88031C16.8217 4.74344 16.2765 4.81526 15.8176 5.08L15.6676 5.16C15.3635 5.33554 15.0187 5.42795 14.6676 5.42795C14.3165 5.42795 13.9716 5.33554 13.6676 5.16L13.2376 4.91C12.9338 4.73464 12.6816 4.48248 12.506 4.17884C12.3305 3.87519 12.2379 3.53073 12.2376 3.18V3C12.2376 2.46957 12.0269 1.96086 11.6518 1.58579C11.2767 1.21071 10.768 1 10.2376 1Z"
-                                    stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                <path
-                                    d="M10.0176 14C11.6744 14 13.0176 12.6569 13.0176 11C13.0176 9.34315 11.6744 8 10.0176 8C8.36072 8 7.01758 9.34315 7.01758 11C7.01758 12.6569 8.36072 14 10.0176 14Z"
-                                    stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-
-                        </button>
-                        }
-                    </div>
+        <div class="div-channel-info">
+            <div class="div-flex-name-container">
+                <div class="div-flex-name">
+                    <h3>{{api.room().name}}</h3>
                 </div>
-                <!-- <p>Official general room for lagoon.</p> -->
-                <div class="div-connected-flex">
-                    <div class="abs-green-round"></div>
-                    <p>{{[...lagoonService.clients().values()].length + 1}}/{{api.room().max_connected}} connected</p>
-                </div>
-            </div>
-            <div class="div-bar-seperate"></div>
-            <div class="div-plugins-container">
-            </div>
-            <div class="div-container-profile">
-                <div class="div-profile-view-flex" (mouseenter)="audioService.playSoundHz(60)">
-                    <div class="div-profile-avatar" [style]="'background: url('+api.user().avatar+')'"></div>
-                    <div class="div-flex-username">
-                        <h4>{{api.user().display_name}}</h4>
-                        @if (api.user().is_admin) {
-                        <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                        }
-                    </div>
-                </div>
-                <div class="div-bar-seperate"></div>
-                <div class="div-flex-btns">
-                    <button (mouseenter)="audioService.playSoundHz(80)"
-                        (click)="lagoonService.hasScreenShare() && lagoonService.selfScreenShare() ? lagoonService.stopScreenShare() : lagoonService.screenShare()"
-                        class="screenshare info-bulle" data-info-bulle="Screen share"
-                        [disabled]="lagoonService.hasScreenShare() && !lagoonService.selfScreenShare() && !api.user().is_admin">
-                        @if (lagoonService.selfScreenShare()) {
-                        <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <div class="div-btns-container">
+                    <button (mouseenter)="audioService.playSoundHz(80)" (click)="copyLink()"
+                        [class]="['share', 'info-bulle', copied() && 'active']" data-info-bulle="Share">
+                        <svg width="20" height="22" viewBox="0 0 20 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
-                                d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M21 1L16 6M16 1L21 6"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#DB3333" />
-                        </svg>
-
-                        }@else {
-                        <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M16 6L21 1M21 6V1H16"
+                                d="M6.58984 12.51L13.4198 16.49M13.4098 5.51001L6.58984 9.49001M19 4C19 5.65685 17.6569 7 16 7C14.3431 7 13 5.65685 13 4C13 2.34315 14.3431 1 16 1C17.6569 1 19 2.34315 19 4ZM7 11C7 12.6569 5.65685 14 4 14C2.34315 14 1 12.6569 1 11C1 9.34315 2.34315 8 4 8C5.65685 8 7 9.34315 7 11ZM19 18C19 19.6569 17.6569 21 16 21C14.3431 21 13 19.6569 13 18C13 16.3431 14.3431 15 16 15C17.6569 15 19 16.3431 19 18Z"
                                 stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
-                        }
+
                     </button>
-                    <!-- TODO Settings avec INPUT OUTPUT -->
-                    <button class="settings info-bulle" data-info-bulle="Personnal settings"
-                        (mouseenter)="audioService.playSoundHz(100)">
+                    @if (api.user().is_admin) {
+                    <button class="settings info-bulle" data-info-bulle="Settings"
+                        (mouseenter)="audioService.playSoundHz(120)">
+
                         <svg width="21" height="22" viewBox="0 0 21 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
                                 d="M10.2376 1H9.79758C9.26715 1 8.75844 1.21071 8.38337 1.58579C8.00829 1.96086 7.79758 2.46957 7.79758 3V3.18C7.79722 3.53073 7.70464 3.87519 7.52912 4.17884C7.3536 4.48248 7.10132 4.73464 6.79758 4.91L6.36758 5.16C6.06354 5.33554 5.71865 5.42795 5.36758 5.42795C5.01651 5.42795 4.67162 5.33554 4.36758 5.16L4.21758 5.08C3.75864 4.81526 3.21342 4.74344 2.70158 4.88031C2.18975 5.01717 1.75313 5.35154 1.48758 5.81L1.26758 6.19C1.00284 6.64893 0.931024 7.19416 1.06789 7.706C1.20475 8.21783 1.53912 8.65445 1.99758 8.92L2.14758 9.02C2.44986 9.19451 2.7012 9.44509 2.87663 9.74683C3.05206 10.0486 3.14547 10.391 3.14758 10.74V11.25C3.14898 11.6024 3.05723 11.949 2.88162 12.2545C2.70602 12.5601 2.45279 12.8138 2.14758 12.99L1.99758 13.08C1.53912 13.3456 1.20475 13.7822 1.06789 14.294C0.931024 14.8058 1.00284 15.3511 1.26758 15.81L1.48758 16.19C1.75313 16.6485 2.18975 16.9828 2.70158 17.1197C3.21342 17.2566 3.75864 17.1847 4.21758 16.92L4.36758 16.84C4.67162 16.6645 5.01651 16.5721 5.36758 16.5721C5.71865 16.5721 6.06354 16.6645 6.36758 16.84L6.79758 17.09C7.10132 17.2654 7.3536 17.5175 7.52912 17.8212C7.70464 18.1248 7.79722 18.4693 7.79758 18.82V19C7.79758 19.5304 8.00829 20.0391 8.38337 20.4142C8.75844 20.7893 9.26715 21 9.79758 21H10.2376C10.768 21 11.2767 20.7893 11.6518 20.4142C12.0269 20.0391 12.2376 19.5304 12.2376 19V18.82C12.2379 18.4693 12.3305 18.1248 12.506 17.8212C12.6816 17.5175 12.9338 17.2654 13.2376 17.09L13.6676 16.84C13.9716 16.6645 14.3165 16.5721 14.6676 16.5721C15.0187 16.5721 15.3635 16.6645 15.6676 16.84L15.8176 16.92C16.2765 17.1847 16.8217 17.2566 17.3336 17.1197C17.8454 16.9828 18.282 16.6485 18.5476 16.19L18.7676 15.8C19.0323 15.3411 19.1041 14.7958 18.9673 14.284C18.8304 13.7722 18.496 13.3356 18.0376 13.07L17.8876 12.99C17.5824 12.8138 17.3291 12.5601 17.1535 12.2545C16.9779 11.949 16.8862 11.6024 16.8876 11.25V10.75C16.8862 10.3976 16.9779 10.051 17.1535 9.74549C17.3291 9.43994 17.5824 9.18621 17.8876 9.01L18.0376 8.92C18.496 8.65445 18.8304 8.21783 18.9673 7.706C19.1041 7.19416 19.0323 6.64893 18.7676 6.19L18.5476 5.81C18.282 5.35154 17.8454 5.01717 17.3336 4.88031C16.8217 4.74344 16.2765 4.81526 15.8176 5.08L15.6676 5.16C15.3635 5.33554 15.0187 5.42795 14.6676 5.42795C14.3165 5.42795 13.9716 5.33554 13.6676 5.16L13.2376 4.91C12.9338 4.73464 12.6816 4.48248 12.506 4.17884C12.3305 3.87519 12.2379 3.53073 12.2376 3.18V3C12.2376 2.46957 12.0269 1.96086 11.6518 1.58579C11.2767 1.21071 10.768 1 10.2376 1Z"
@@ -118,114 +36,171 @@
                         </svg>
 
                     </button>
-                    <button (mouseenter)="audioService.playSoundHz(120)"
-                        (click)="!lagoonService.isForceDeafened() ? lagoonService.deafen(!lagoonService.isDeafened()) : null"
-                        class="headphones info-bulle" data-info-bulle="Deafen yourself">
-                        @if (lagoonService.isDeafened() || lagoonService.isForceDeafened()) {
-                        <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
-                            <path
-                                d='M1 1L21 21M2 13H5C5.53043 13 6.03914 13.2107 6.41421 13.5858C6.78929 13.9609 7 14.4696 7 15V18C7 18.5304 6.78929 19.0391 6.41421 19.4142C6.03914 19.7893 5.53043 20 5 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V13ZM2 13V11C2 8.61305 2.94821 6.32387 4.63604 4.63604M19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H17C16.4696 20 15.9609 19.7893 15.5858 19.4142C15.2107 19.0391 15 18.5304 15 18V15M8.04194 2.5C8.98428 2.17204 9.9833 2 11 2C13.3869 2 15.6761 2.94821 17.364 4.63604C19.0518 6.32387 20 8.61305 20 11V13M20 13H17.5M20 13V15.5'
-                                stroke='#DB3333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
-                        </svg>
-                        } @else {
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M1 12H4C4.53043 12 5.03914 12.2107 5.41421 12.5858C5.78929 12.9609 6 13.4696 6 14V17C6 17.5304 5.78929 18.0391 5.41421 18.4142C5.03914 18.7893 4.53043 19 4 19H3C2.46957 19 1.96086 18.7893 1.58579 18.4142C1.21071 18.0391 1 17.5304 1 17V10C1 7.61305 1.94821 5.32387 3.63604 3.63604C5.32387 1.94821 7.61305 1 10 1C12.3869 1 14.6761 1.94821 16.364 3.63604C18.0518 5.32387 19 7.61305 19 10V17C19 17.5304 18.7893 18.0391 18.4142 18.4142C18.0391 18.7893 17.5304 19 17 19H16C15.4696 19 14.9609 18.7893 14.5858 18.4142C14.2107 18.0391 14 17.5304 14 17V14C14 13.4696 14.2107 12.9609 14.5858 12.5858C14.9609 12.2107 15.4696 12 16 12H19"
-                                stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        }
-                    </button>
-                    <button (mouseenter)="audioService.playSoundHz(140)"
-                        (click)="!lagoonService.isForceMuted() ? lagoonService.mute(!lagoonService.isMuted()) : !audioService.hasMicroPermission() ? lagoonService.produce() : null"
-                        class="microphone info-bulle" data-info-bulle="Mute yourself">
-                        @if (lagoonService.isMuted() || lagoonService.isForceMuted()) {
-                        <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
-                            <path
-                                d='M1 1L21 21M17.8901 12.23C17.9624 11.824 17.9992 11.4124 18.0001 11V9M3.99976 9V11C3.97942 12.3992 4.37888 13.7723 5.1466 14.9422C5.91431 16.1121 7.01504 17.0251 8.30672 17.5633C9.59839 18.1015 11.0217 18.2402 12.393 17.9616C13.7643 17.6829 15.0206 16.9997 15.9998 16M13.9998 8.33999V3.99999C13.9958 3.32636 13.7651 2.6737 13.345 2.14711C12.9249 1.62053 12.3397 1.25066 11.6838 1.09708C11.0279 0.943495 10.3394 1.01514 9.72921 1.30046C9.11897 1.58579 8.62253 2.06819 8.31982 2.66999M8 8V11C8.00052 11.593 8.17675 12.1725 8.50643 12.6653C8.83611 13.1582 9.30445 13.5423 9.85231 13.7691C10.4002 13.996 11.0029 14.0554 11.5845 13.9399C12.1661 13.8243 12.7005 13.539 13.12 13.12M11 18V21'
-                                stroke='#DB3333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
-                        </svg>
-                        }@else {
-                        <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M1 9V11C1 12.8565 1.7375 14.637 3.05025 15.9497C4.36301 17.2625 6.14348 18 8 18C9.85652 18 11.637 17.2625 12.9497 15.9497C14.2625 14.637 15 12.8565 15 11V9M8 18V21M8 1C7.20435 1 6.44129 1.31607 5.87868 1.87868C5.31607 2.44129 5 3.20435 5 4V11C5 11.7956 5.31607 12.5587 5.87868 13.1213C6.44129 13.6839 7.20435 14 8 14C8.79565 14 9.55871 13.6839 10.1213 13.1213C10.6839 12.5587 11 11.7956 11 11V4C11 3.20435 10.6839 2.44129 10.1213 1.87868C9.55871 1.31607 8.79565 1 8 1Z"
-                                stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        }
-
-                    </button>
-                    <button (mouseenter)="audioService.playSoundHz(160)" (click)="disconnect()"
-                        class="leave-call info-bulle" data-info-bulle="Exit the call">
-                        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M9.67993 12.3101C10.6948 13.3258 11.8418 14.2004 13.0899 14.9101L14.3599 13.6401C14.6318 13.3712 14.9751 13.1859 15.3491 13.1062C15.723 13.0264 16.112 13.0556 16.4699 13.1901C17.3772 13.5286 18.3199 13.7635 19.2799 13.8901C19.7605 13.958 20.1999 14.1984 20.5164 14.5663C20.8329 14.9343 21.0047 15.4048 20.9999 15.8901V18.8901C21.0011 19.1686 20.944 19.4443 20.8324 19.6994C20.7209 19.9546 20.5572 20.1837 20.352 20.372C20.1468 20.5602 19.9045 20.7036 19.6407 20.7928C19.3769 20.882 19.0973 20.9152 18.8199 20.8901C15.7428 20.5557 12.7869 19.5042 10.1899 17.8201C8.9852 17.0552 7.86846 16.1597 6.85993 15.1501M4.18993 11.8101C2.50579 9.2131 1.45429 6.25726 1.11993 3.1801C1.09494 2.90356 1.12781 2.62486 1.21643 2.36172C1.30506 2.09859 1.4475 1.85679 1.6347 1.65172C1.82189 1.44665 2.04974 1.28281 2.30372 1.17062C2.55771 1.05843 2.83227 1.00036 3.10993 1.0001H6.10993C6.59524 0.995321 7.06572 1.16718 7.43369 1.48363C7.80166 1.80008 8.04201 2.23954 8.10993 2.7201C8.23656 3.68016 8.47138 4.62282 8.80993 5.5301C8.94448 5.88802 8.9736 6.27701 8.89384 6.65098C8.81408 7.02494 8.6288 7.36821 8.35993 7.6401L7.08993 8.9101M21 1.00012L1 21.0001"
-                                stroke="#DB3333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-
-                    </button>
+                    }
                 </div>
+            </div>
+            <!-- <p>Official general room for lagoon.</p> -->
+            <div class="div-connected-flex">
+                <div class="abs-green-round"></div>
+                <p>{{[...lagoonService.clients().values()].length + 1}}/{{api.room().max_connected}} connected</p>
             </div>
         </div>
-        <div [class]="['div-container-center', lagoonService.isFullScreen() && 'full-screen']">
-            @if (eventService.getClass() == "chrismas-event"){
-            <canvas class="canvas-background-abs" id="snowCanvas"></canvas>
-            }
-
-
-            @if (lagoonService.hasScreenShare()) {
-            <div class="div-container-flex-screen" (mouseenter)="audioService.playSoundHz(180)">
-                <div class="screen-div-share" id="screen" (click)="lagoonService.toggleFullScreen()">
-                    <video autoplay
-                        [srcObject]="lagoonService.screenShares().get(lagoonService.currentScreenShare())?.stream"></video>
+        <div class="div-bar-seperate"></div>
+        <div class="div-plugins-container">
+        </div>
+        <div class="div-container-profile">
+            <div class="div-profile-view-flex" (mouseenter)="audioService.playSoundHz(60)">
+                <div class="div-profile-avatar" [style]="'background: url('+api.user().avatar+')'"></div>
+                <div class="div-flex-username">
+                    <h4>{{api.user().display_name}}</h4>
+                    @if (api.user().is_admin) {
+                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                    }
                 </div>
             </div>
-            }
-            <div class="div-container-users">
-                @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && lagoonService.isSpeak()) ||
-                lagoonService.selfScreenShare()) {
-                <div
-                    [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
-                    <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)"
-                        [style]="'background: url('+api.user().avatar+')'" [id]="'user-icon-'+lagoonService.uuid">
-                        <div class="div-attribut"></div>
+            <div class="div-bar-seperate"></div>
+            <div class="div-flex-btns">
+                <button (mouseenter)="audioService.playSoundHz(80)"
+                    (click)="lagoonService.hasScreenShare() && lagoonService.selfScreenShare() ? lagoonService.stopScreenShare() : lagoonService.screenShare()"
+                    class="screenshare info-bulle" data-info-bulle="Screen share"
+                    [disabled]="lagoonService.hasScreenShare() && !lagoonService.selfScreenShare() && !api.user().is_admin">
+                    @if (lagoonService.selfScreenShare()) {
+                    <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M21 1L16 6M16 1L21 6"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#DB3333" />
+                    </svg>
 
-                        <div [attr.data-state]="uuidToSingleNumber(lagoonService.uuid)" [class]="['avatar-frame-deco', eventService.getClass()]"></div>
-                    </div>
-                    <div class="div-flex-username">
-                        <h4>{{api.user().display_name}}</h4>
-                        @if (api.user().is_admin) {
-                        <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                        }
-                    </div>
-                </div>
-                }
-                @for (u of [...lagoonService.clients().values()]; track $index) {
-                @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && u.speak) || u.screen_shared) {
-                <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk', ]">
-                    <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)" id="avatar1"
-                        [style]="'background: url('+u.avatar+')'" [id]="'user-icon-'+u.uuid">
-                        <div class="div-attribut"></div>
-                        <div [attr.data-state]="uuidToSingleNumber(u.uuid)" [class]="['avatar-frame-deco', eventService.getClass()]"></div>
-                    </div>
-                    <div class="div-flex-username">
-                        <h4>{{u.display_name}}</h4>
-                        @if (u.is_admin) {
-                        <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                        }
-                    </div>
-                </div>
-                }
-                }
+                    }@else {
+                    <svg width="22" height="20" viewBox="0 0 22 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M12 1H3C2.46957 1 1.96086 1.21071 1.58579 1.58579C1.21071 1.96086 1 2.46957 1 3V13C1 13.5304 1.21071 14.0391 1.58579 14.4142C1.96086 14.7893 2.46957 15 3 15H19C19.5304 15 20.0391 14.7893 20.4142 14.4142C20.7893 14.0391 21 13.5304 21 13V10M7 19H15M11 15V19M16 6L21 1M21 6V1H16"
+                            stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    }
+                </button>
+                <!-- TODO Settings avec INPUT OUTPUT -->
+                <button class="settings info-bulle" data-info-bulle="Personnal settings"
+                    (mouseenter)="audioService.playSoundHz(100)">
+                    <svg width="21" height="22" viewBox="0 0 21 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M10.2376 1H9.79758C9.26715 1 8.75844 1.21071 8.38337 1.58579C8.00829 1.96086 7.79758 2.46957 7.79758 3V3.18C7.79722 3.53073 7.70464 3.87519 7.52912 4.17884C7.3536 4.48248 7.10132 4.73464 6.79758 4.91L6.36758 5.16C6.06354 5.33554 5.71865 5.42795 5.36758 5.42795C5.01651 5.42795 4.67162 5.33554 4.36758 5.16L4.21758 5.08C3.75864 4.81526 3.21342 4.74344 2.70158 4.88031C2.18975 5.01717 1.75313 5.35154 1.48758 5.81L1.26758 6.19C1.00284 6.64893 0.931024 7.19416 1.06789 7.706C1.20475 8.21783 1.53912 8.65445 1.99758 8.92L2.14758 9.02C2.44986 9.19451 2.7012 9.44509 2.87663 9.74683C3.05206 10.0486 3.14547 10.391 3.14758 10.74V11.25C3.14898 11.6024 3.05723 11.949 2.88162 12.2545C2.70602 12.5601 2.45279 12.8138 2.14758 12.99L1.99758 13.08C1.53912 13.3456 1.20475 13.7822 1.06789 14.294C0.931024 14.8058 1.00284 15.3511 1.26758 15.81L1.48758 16.19C1.75313 16.6485 2.18975 16.9828 2.70158 17.1197C3.21342 17.2566 3.75864 17.1847 4.21758 16.92L4.36758 16.84C4.67162 16.6645 5.01651 16.5721 5.36758 16.5721C5.71865 16.5721 6.06354 16.6645 6.36758 16.84L6.79758 17.09C7.10132 17.2654 7.3536 17.5175 7.52912 17.8212C7.70464 18.1248 7.79722 18.4693 7.79758 18.82V19C7.79758 19.5304 8.00829 20.0391 8.38337 20.4142C8.75844 20.7893 9.26715 21 9.79758 21H10.2376C10.768 21 11.2767 20.7893 11.6518 20.4142C12.0269 20.0391 12.2376 19.5304 12.2376 19V18.82C12.2379 18.4693 12.3305 18.1248 12.506 17.8212C12.6816 17.5175 12.9338 17.2654 13.2376 17.09L13.6676 16.84C13.9716 16.6645 14.3165 16.5721 14.6676 16.5721C15.0187 16.5721 15.3635 16.6645 15.6676 16.84L15.8176 16.92C16.2765 17.1847 16.8217 17.2566 17.3336 17.1197C17.8454 16.9828 18.282 16.6485 18.5476 16.19L18.7676 15.8C19.0323 15.3411 19.1041 14.7958 18.9673 14.284C18.8304 13.7722 18.496 13.3356 18.0376 13.07L17.8876 12.99C17.5824 12.8138 17.3291 12.5601 17.1535 12.2545C16.9779 11.949 16.8862 11.6024 16.8876 11.25V10.75C16.8862 10.3976 16.9779 10.051 17.1535 9.74549C17.3291 9.43994 17.5824 9.18621 17.8876 9.01L18.0376 8.92C18.496 8.65445 18.8304 8.21783 18.9673 7.706C19.1041 7.19416 19.0323 6.64893 18.7676 6.19L18.5476 5.81C18.282 5.35154 17.8454 5.01717 17.3336 4.88031C16.8217 4.74344 16.2765 4.81526 15.8176 5.08L15.6676 5.16C15.3635 5.33554 15.0187 5.42795 14.6676 5.42795C14.3165 5.42795 13.9716 5.33554 13.6676 5.16L13.2376 4.91C12.9338 4.73464 12.6816 4.48248 12.506 4.17884C12.3305 3.87519 12.2379 3.53073 12.2376 3.18V3C12.2376 2.46957 12.0269 1.96086 11.6518 1.58579C11.2767 1.21071 10.768 1 10.2376 1Z"
+                            stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        <path
+                            d="M10.0176 14C11.6744 14 13.0176 12.6569 13.0176 11C13.0176 9.34315 11.6744 8 10.0176 8C8.36072 8 7.01758 9.34315 7.01758 11C7.01758 12.6569 8.36072 14 10.0176 14Z"
+                            stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+
+                </button>
+                <button (mouseenter)="audioService.playSoundHz(120)"
+                    (click)="!lagoonService.isForceDeafened() ? lagoonService.deafen(!lagoonService.isDeafened()) : null"
+                    class="headphones info-bulle" data-info-bulle="Deafen yourself">
+                    @if (lagoonService.isDeafened() || lagoonService.isForceDeafened()) {
+                    <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
+                        <path
+                            d='M1 1L21 21M2 13H5C5.53043 13 6.03914 13.2107 6.41421 13.5858C6.78929 13.9609 7 14.4696 7 15V18C7 18.5304 6.78929 19.0391 6.41421 19.4142C6.03914 19.7893 5.53043 20 5 20H4C3.46957 20 2.96086 19.7893 2.58579 19.4142C2.21071 19.0391 2 18.5304 2 18V13ZM2 13V11C2 8.61305 2.94821 6.32387 4.63604 4.63604M19.4142 19.4142C19.0391 19.7893 18.5304 20 18 20H17C16.4696 20 15.9609 19.7893 15.5858 19.4142C15.2107 19.0391 15 18.5304 15 18V15M8.04194 2.5C8.98428 2.17204 9.9833 2 11 2C13.3869 2 15.6761 2.94821 17.364 4.63604C19.0518 6.32387 20 8.61305 20 11V13M20 13H17.5M20 13V15.5'
+                            stroke='#DB3333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
+                    </svg>
+                    } @else {
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M1 12H4C4.53043 12 5.03914 12.2107 5.41421 12.5858C5.78929 12.9609 6 13.4696 6 14V17C6 17.5304 5.78929 18.0391 5.41421 18.4142C5.03914 18.7893 4.53043 19 4 19H3C2.46957 19 1.96086 18.7893 1.58579 18.4142C1.21071 18.0391 1 17.5304 1 17V10C1 7.61305 1.94821 5.32387 3.63604 3.63604C5.32387 1.94821 7.61305 1 10 1C12.3869 1 14.6761 1.94821 16.364 3.63604C18.0518 5.32387 19 7.61305 19 10V17C19 17.5304 18.7893 18.0391 18.4142 18.4142C18.0391 18.7893 17.5304 19 17 19H16C15.4696 19 14.9609 18.7893 14.5858 18.4142C14.2107 18.0391 14 17.5304 14 17V14C14 13.4696 14.2107 12.9609 14.5858 12.5858C14.9609 12.2107 15.4696 12 16 12H19"
+                            stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    }
+                </button>
+                <button (mouseenter)="audioService.playSoundHz(140)"
+                    (click)="!lagoonService.isForceMuted() ? lagoonService.mute(!lagoonService.isMuted()) : !audioService.hasMicroPermission() ? lagoonService.produce() : null"
+                    class="microphone info-bulle" data-info-bulle="Mute yourself">
+                    @if (lagoonService.isMuted() || lagoonService.isForceMuted()) {
+                    <svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22' fill='none'>
+                        <path
+                            d='M1 1L21 21M17.8901 12.23C17.9624 11.824 17.9992 11.4124 18.0001 11V9M3.99976 9V11C3.97942 12.3992 4.37888 13.7723 5.1466 14.9422C5.91431 16.1121 7.01504 17.0251 8.30672 17.5633C9.59839 18.1015 11.0217 18.2402 12.393 17.9616C13.7643 17.6829 15.0206 16.9997 15.9998 16M13.9998 8.33999V3.99999C13.9958 3.32636 13.7651 2.6737 13.345 2.14711C12.9249 1.62053 12.3397 1.25066 11.6838 1.09708C11.0279 0.943495 10.3394 1.01514 9.72921 1.30046C9.11897 1.58579 8.62253 2.06819 8.31982 2.66999M8 8V11C8.00052 11.593 8.17675 12.1725 8.50643 12.6653C8.83611 13.1582 9.30445 13.5423 9.85231 13.7691C10.4002 13.996 11.0029 14.0554 11.5845 13.9399C12.1661 13.8243 12.7005 13.539 13.12 13.12M11 18V21'
+                            stroke='#DB3333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
+                    </svg>
+                    }@else {
+                    <svg width="16" height="22" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M1 9V11C1 12.8565 1.7375 14.637 3.05025 15.9497C4.36301 17.2625 6.14348 18 8 18C9.85652 18 11.637 17.2625 12.9497 15.9497C14.2625 14.637 15 12.8565 15 11V9M8 18V21M8 1C7.20435 1 6.44129 1.31607 5.87868 1.87868C5.31607 2.44129 5 3.20435 5 4V11C5 11.7956 5.31607 12.5587 5.87868 13.1213C6.44129 13.6839 7.20435 14 8 14C8.79565 14 9.55871 13.6839 10.1213 13.1213C10.6839 12.5587 11 11.7956 11 11V4C11 3.20435 10.6839 2.44129 10.1213 1.87868C9.55871 1.31607 8.79565 1 8 1Z"
+                            stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    }
+
+                </button>
+                <button (mouseenter)="audioService.playSoundHz(160)" (click)="disconnect()"
+                    class="leave-call info-bulle" data-info-bulle="Exit the call">
+                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M9.67993 12.3101C10.6948 13.3258 11.8418 14.2004 13.0899 14.9101L14.3599 13.6401C14.6318 13.3712 14.9751 13.1859 15.3491 13.1062C15.723 13.0264 16.112 13.0556 16.4699 13.1901C17.3772 13.5286 18.3199 13.7635 19.2799 13.8901C19.7605 13.958 20.1999 14.1984 20.5164 14.5663C20.8329 14.9343 21.0047 15.4048 20.9999 15.8901V18.8901C21.0011 19.1686 20.944 19.4443 20.8324 19.6994C20.7209 19.9546 20.5572 20.1837 20.352 20.372C20.1468 20.5602 19.9045 20.7036 19.6407 20.7928C19.3769 20.882 19.0973 20.9152 18.8199 20.8901C15.7428 20.5557 12.7869 19.5042 10.1899 17.8201C8.9852 17.0552 7.86846 16.1597 6.85993 15.1501M4.18993 11.8101C2.50579 9.2131 1.45429 6.25726 1.11993 3.1801C1.09494 2.90356 1.12781 2.62486 1.21643 2.36172C1.30506 2.09859 1.4475 1.85679 1.6347 1.65172C1.82189 1.44665 2.04974 1.28281 2.30372 1.17062C2.55771 1.05843 2.83227 1.00036 3.10993 1.0001H6.10993C6.59524 0.995321 7.06572 1.16718 7.43369 1.48363C7.80166 1.80008 8.04201 2.23954 8.10993 2.7201C8.23656 3.68016 8.47138 4.62282 8.80993 5.5301C8.94448 5.88802 8.9736 6.27701 8.89384 6.65098C8.81408 7.02494 8.6288 7.36821 8.35993 7.6401L7.08993 8.9101M21 1.00012L1 21.0001"
+                            stroke="#DB3333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+
+                </button>
             </div>
         </div>
-        <!-- <div class="div-right-sidebar-container">
+    </div>
+    <div [class]="['div-container-center', lagoonService.isFullScreen() && 'full-screen']">
+        @if (eventService.getClass() == "chrismas-event"){
+        <canvas class="canvas-background-abs" id="snowCanvas"></canvas>
+        }
+
+
+        @if (lagoonService.hasScreenShare()) {
+        <div class="div-container-flex-screen" (mouseenter)="audioService.playSoundHz(180)">
+            <div class="screen-div-share" id="screen" (click)="lagoonService.toggleFullScreen()">
+                <video autoplay
+                    [srcObject]="lagoonService.screenShares().get(lagoonService.currentScreenShare())?.stream"></video>
+            </div>
+        </div>
+        }
+        <div class="div-container-users">
+            @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && lagoonService.isSpeak()) ||
+            lagoonService.selfScreenShare()) {
+            <div
+                [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
+                <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)"
+                    [style]="'background: url('+api.user().avatar+')'" [id]="'user-icon-'+lagoonService.uuid">
+                    <div class="div-attribut"></div>
+
+                    <div [attr.data-state]="uuidToSingleNumber(lagoonService.uuid)"
+                        [class]="['avatar-frame-deco', eventService.getClass()]"></div>
+                </div>
+                <div class="div-flex-username">
+                    <h4>{{api.user().display_name}}</h4>
+                    @if (api.user().is_admin) {
+                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                    }
+                </div>
+            </div>
+            }
+            @for (u of [...lagoonService.clients().values()]; track $index) {
+            @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && u.speak) || u.screen_shared) {
+            <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk', ]">
+                <div [class]="['div-profile-picture']" (mouseenter)="audioService.playSoundHz(200)" id="avatar1"
+                    [style]="'background: url('+u.avatar+')'" [id]="'user-icon-'+u.uuid">
+                    <div class="div-attribut"></div>
+                    <div [attr.data-state]="uuidToSingleNumber(u.uuid)"
+                        [class]="['avatar-frame-deco', eventService.getClass()]"></div>
+                </div>
+                <div class="div-flex-username">
+                    <h4>{{u.display_name}}</h4>
+                    @if (u.is_admin) {
+                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                    }
+                </div>
+            </div>
+            }
+            }
+        </div>
+    </div>
+    <!-- <div class="div-right-sidebar-container">
 
     </div> -->
-    </div>
-
-    @if (lagoonService.hasScreenShare()) {
-    <svg class="polygon">
-        <polygon id="poly" fill="#1C2632"></polygon>
-    </svg>
-    }
-    }
 </div>
+
+@if (lagoonService.hasScreenShare()) {
+<svg class="polygon">
+    <polygon id="poly" fill="#1C2632"></polygon>
+</svg>
+}
+}
