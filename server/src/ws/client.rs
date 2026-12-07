@@ -490,25 +490,30 @@ impl Client {
                                     }
                                 }
                                 WsRequestKind::Message { content } => {
-                                    if self.connected {
-                                        let clients = self.router.clients().read().await.clone();
-                                        let session = self.session.clone().unwrap();
+                                    if content.len() > 255 {
+                                        if self.connected {
+                                            let clients =
+                                                self.router.clients().read().await.clone();
+                                            let session = self.session.clone().unwrap();
 
-                                        for c in clients.values() {
-                                            c.send(WsResponse {
-                                                kind: WsResponseKind::Message {
-                                                    content: content.clone(),
-                                                    author_uuid: self.uuid.clone(),
-                                                    author_name: session.display_name().clone(),
-                                                    author_avatar: session.avatar().clone(),
-                                                    author_is_admin: *session.is_admin(),
-                                                },
-                                                transaction_uuid: uuid.clone(),
-                                            });
+                                            for c in clients.values() {
+                                                c.send(WsResponse {
+                                                    kind: WsResponseKind::Message {
+                                                        content: content.clone(),
+                                                        author_uuid: self.uuid.clone(),
+                                                        author_name: session.display_name().clone(),
+                                                        author_avatar: session.avatar().clone(),
+                                                        author_is_admin: *session.is_admin(),
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                            }
                                         }
-                                    }
 
-                                    false
+                                        false
+                                    } else {
+                                        true
+                                    }
                                 }
                             };
 
