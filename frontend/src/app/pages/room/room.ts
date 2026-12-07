@@ -27,6 +27,9 @@ export class Room implements OnInit, OnDestroy {
         }, 1000);
 
         this.eventService.load();
+
+        // @ts-expect-error
+        window.send = (v: string) => this.lagoonService.sendMessage(v);
     }
 
     ngOnDestroy(): void {

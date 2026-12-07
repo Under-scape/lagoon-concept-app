@@ -543,6 +543,10 @@ export class LagoonService {
         }
     }
 
+    public async sendMessage(content: string) {
+        this.send('message', {content});
+    }
+
     public async disconnect() {
         if (this.disconnected()) {
             return;

@@ -490,7 +490,7 @@ impl Client {
                                     }
                                 }
                                 WsRequestKind::Message { content } => {
-                                    if content.len() > 255 {
+                                    if content.len() < 255 {
                                         if self.connected {
                                             let clients =
                                                 self.router.clients().read().await.clone();
