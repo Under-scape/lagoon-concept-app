@@ -182,7 +182,7 @@ impl LagoonRouter {
         transport
     }
 
-    pub async fn close_stream(&self) {
+    pub async fn close_screen_share(&self) {
         let clients = self.clients().read().await.clone();
         let client = clients
             .get(&self.client_uuid_screen_share().read().await.clone())

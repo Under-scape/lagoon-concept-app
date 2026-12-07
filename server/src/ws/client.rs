@@ -418,7 +418,7 @@ impl Client {
                                                         .has_screen_share()
                                                         .load(Ordering::Relaxed)
                                                     {
-                                                        self.router.close_stream().await;
+                                                        self.router.close_screen_share().await;
                                                     }
                                                     *self
                                                         .router
@@ -623,7 +623,7 @@ impl Client {
         logger::log_error(&format!("No consumer transport for {}", self.uuid));
         None
     }
-
+    
     pub async fn close_screen_share(&self) {
         *self.producer_screen_share.write().await = None;
         *self.router.client_uuid_screen_share().write().await = "".to_string();
