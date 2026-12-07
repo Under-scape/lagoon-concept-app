@@ -963,10 +963,13 @@ svg.polygon {
         justify-content: flex-end;
         align-items: flex-start;
         gap: 10px;
-        flex: 1 0 0;
+
+        flex: 1 1 0;
         align-self: stretch;
-        overflow: hidden;
-        overflow-y: scroll;
+
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
 
         &::-webkit-scrollbar {
             width: 2px;

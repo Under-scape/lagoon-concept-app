@@ -339,7 +339,6 @@ impl Client {
                                                 )
                                                 .unwrap();
 
-
                                             let producer = client_sc
                                                 .producer_screen_share()
                                                 .read()
@@ -515,7 +514,17 @@ impl Client {
 
                                         false
                                     } else {
-                                        true
+                                        self.send(WsResponse {
+                                            kind: WsResponseKind::Message {
+                                                content: "Your message must be between 1 and 255 characters long!".to_string(),
+                                                author_uuid: "SYSTEM".to_string(),
+                                                author_name: "Lagoon".to_string(),
+                                                author_avatar: "/assets/default_profile_picture.png".to_string(),
+                                                author_is_admin: true
+                                            },
+                                            transaction_uuid: uuid.clone(),
+                                        });
+                                        false
                                     }
                                 }
                             };
