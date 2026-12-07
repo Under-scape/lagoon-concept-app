@@ -3,7 +3,8 @@ use warp::{Filter, filters::ws::Ws, reject::Rejection, reply::Reply};
 use crate::{mediasoup::manager::MediaSoupManager, utils::config::Config, ws::client::Client};
 
 pub mod client;
-pub mod enums;
+pub mod states;
+pub mod body;
 
 pub fn route(
     config: Config,

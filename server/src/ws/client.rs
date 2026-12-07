@@ -24,15 +24,10 @@ use uuid::Uuid;
 use warp::filters::ws::{Message, WebSocket};
 
 use crate::{
-    api::{login::SessionJwt, users::me::decode_jwt},
-    mediasoup::{manager::MediaSoupManager, router::LagoonRouter},
-    utils::{
+    api::{login::SessionJwt, users::me::decode_jwt}, mediasoup::{manager::MediaSoupManager, router::LagoonRouter}, utils::{
         config::Config,
         logger::{self, log_info},
-    },
-    ws::enums::{
-        ClientState, ScreenShareState, WsRequest, WsRequestKind, WsResponse, WsResponseKind,
-    },
+    }, ws::{body::{WsRequest, WsRequestKind, WsResponse, WsResponseKind}, states::{ClientState, ScreenShareState}}
 };
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -319,7 +314,7 @@ impl Client {
                                         let mut clients: Vec<ClientState> = vec![];
                                         for client in router_clients.values() {
                                             if client.uuid().clone() != self.uuid().clone() {
-                                                clients.push(client.get_client_state().await);
+                                                clients.push(ClientState::from_client(&client).await);
                                             }
                                         }
 
@@ -393,7 +388,7 @@ impl Client {
                                     for c in router_clients.values() {
                                         c.send(WsResponse {
                                             kind: WsResponseKind::SyncClientState {
-                                                client: self.get_client_state().await,
+                                                client: ClientState::from_client(&self).await,
                                             },
                                             transaction_uuid: uuid.clone(),
                                         });
@@ -545,7 +540,7 @@ impl Client {
                             }
 
                             *self.producer.write().await = Some(producer);
-                            let state = self.get_client_state().await;
+                            let state = ClientState::from_client(&self).await;
                             for c in self.router.clients().read().await.values() {
                                 c.send(WsResponse {
                                     kind: WsResponseKind::SyncClientState {
@@ -648,28 +643,6 @@ impl Client {
                     transaction_uuid: Uuid::new_v4().to_string(),
                 });
             }
-        }
-    }
-
-    pub async fn get_client_state(&self) -> ClientState {
-        let session = self.session().clone().unwrap();
-        let producer = self.producer.read().await.clone();
-
-        let mut producer_id: Option<ProducerId> = None;
-        if let Some(producer) = producer {
-            producer_id = Some(producer.id());
-        }
-
-        ClientState {
-            display_name: session.display_name().clone(),
-            avatar: session.avatar().clone(),
-            is_admin: *session.is_admin(),
-            producer_id,
-            deafened: self.is_deafened().load(Ordering::Relaxed),
-            muted: self.is_muted().load(Ordering::Relaxed),
-            is_force_deafened: self.is_force_deafened().load(Ordering::Relaxed),
-            is_force_muted: self.is_force_muted().load(Ordering::Relaxed),
-            uuid: self.uuid.clone(),
         }
     }
 }

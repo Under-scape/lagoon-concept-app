@@ -4,7 +4,7 @@ use warp::{Filter, reject::Rejection, reply::Reply};
 
 use crate::{
     api::users::me::decode_jwt, mediasoup::manager::MediaSoupManager, utils::config::Config,
-    ws::enums::ClientState,
+    ws::states::ClientState,
 };
 
 #[derive(Serialize, Debug)]
@@ -33,7 +33,7 @@ pub fn route(
                                 mediasoup_manager.router().read().await.clone();
                             let mut clients: Vec<ClientState> = vec![];
                             for client in router.clients().read().await.values() {
-                                clients.push(client.get_client_state().await);
+                                clients.push(ClientState::from_client(&client).await);
                             }
 
                             let reply = warp::reply::json(

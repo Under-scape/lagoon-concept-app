@@ -20,11 +20,7 @@ use mediasoup::{
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
-use crate::{
-    utils::{config::Config, logger}, ws::{
-        client::Client, enums::{WsResponse, WsResponseKind},
-    },
-};
+use crate::{utils::{config::Config, logger}, ws::{body::{WsResponse, WsResponseKind}, client::Client, states::ClientState}};
 
 #[derive(Clone, Getters, Debug)]
 #[getset(get = "pub")]
@@ -162,7 +158,7 @@ impl LagoonRouter {
                 let uuid = Uuid::new_v4().to_string();
                 c.send(WsResponse {
                     kind: WsResponseKind::AddClient {
-                        client: client.get_client_state().await,
+                        client: ClientState::from_client(&client).await,
                     },
                     transaction_uuid: uuid,
                 });
