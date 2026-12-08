@@ -1,4 +1,6 @@
 /* You can add global styles to this file, and also import other style files */
+@use "variables" as *;
+
 @font-face {
     font-family: 'Sora';
     src: url('/assets/Sora-Variable.ttf') format('truetype');
@@ -36,7 +38,7 @@ body {
     max-height: 100dvh;
     background-color: var(--color-background);
     color: var(--color-text);
-    font-family: 'Sora';
+    font-family: $font-main;
 }
 
 
@@ -52,7 +54,7 @@ input[type="text"], input[type="password"], input[type="email"] {
 
 
     color: var(--color-text);
-    font-family: Sora;
+    font-family: $font-main;
     font-size: 13px;
     font-style: normal;
     font-weight: 300;
@@ -84,7 +86,7 @@ button {
 
     color: var(--color-text);
     text-align: center;
-    font-family: Sora;
+    font-family: $font-main;
     font-size: 13px;
     font-style: normal;
     font-weight: 300;

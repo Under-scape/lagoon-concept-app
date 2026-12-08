@@ -1,13 +1,11 @@
+@use "variables" as *;
+@use "functions" as *;
+
 .div-center-container-flex {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
+    @include absolute-center;
+    @include flex-center;
     padding: 15px;
-    align-items: center;
     gap: 7.5px;
-    flex-shrink: 0;
     border-radius: 22.5px;
     border: 1px solid var(--color-stroke);
     background: var(--color-container);
@@ -15,15 +13,14 @@
     height: 90%;
     max-width: 1080.0px;
     max-height: 660.0px;
+
     .div-card-form-container {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
+        @include flex-center(column);
         gap: 10px;
         flex: 1 0 0;
         align-self: stretch;
         border-radius: 7.5px;
+
         .div-form-container {
             display: flex;
             flex-direction: column;
@@ -33,18 +30,11 @@
             max-width: 340.0px;
 
             p {
-                color: var(--color-text);
-                text-align: center;
-                font-family: Sora;
-                font-size: 14px;
-                font-style: normal;
-                font-weight: 400;
-                line-height: normal;
-
+                @include text(1, 14px, $text-align: center);
             }
-
         }
     }
+
     .div-card-news-container {
         display: flex;
         flex-direction: column;
@@ -55,6 +45,7 @@
         align-self: stretch;
         border-radius: 7.5px;
         background: var(--color-container);
+
         .div-credit-flex {
             display: flex;
             position: absolute;
@@ -63,15 +54,11 @@
             align-items: center;
             gap: 5px;
             bottom: 10px;
-            p {
-                color: var(--color-text);
-                font-family: Sora;
-                font-size: 13px;
-                font-style: normal;
-                font-weight: 300;
-                line-height: normal;
 
+            p {
+                @include text(1, 13px, $font-weight: 300);
             }
+
             svg path {
                 stroke: var(--color-text);
             }
@@ -82,7 +69,7 @@
 }
 
 @media (max-width: 620px) {
-  .div-center-container-flex {
-    flex-direction: column;
-  }
+    .div-center-container-flex {
+        flex-direction: column;
+    }
 }
