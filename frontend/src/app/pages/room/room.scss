@@ -127,14 +127,7 @@ svg.polygon {
         }
 
         h4 {
-            color: var(--color-text);
-            font-family: $font-main;
-            font-size: 0.875rem;
-            font-style: normal;
-            font-weight: 400;
-            line-height: normal;
-
-
+            @include text;
         }
     }
 
@@ -157,12 +150,7 @@ svg.polygon {
                 gap: 5px;
 
                 h3 {
-                    color: var(--color-text);
-                    font-family: $font-main;
-                    font-size: 1rem;
-                    font-style: normal;
-                    font-weight: 600;
-                    line-height: normal;
+                    @include text(1, 1rem, $font-weight: 600);
                 }
             }
 
@@ -183,13 +171,13 @@ svg.polygon {
 
                     &.share {
                         svg {
-                            transition: 300ms linear transform;
+                            transition: $prefered-transition-time linear transform;
                             transform: scale(1);
                         }
 
                         &.active {
                             svg {
-                                transition: 300ms linear transform;
+                                transition: $prefered-transition-time linear transform;
                                 transform: scaleY(-1) translateY(-2px);
 
                             }
@@ -197,8 +185,8 @@ svg.polygon {
 
                         &:hover {
                             svg {
-                                transition: 300ms linear transform;
-                                animation: push-share 300ms linear;
+                                transition: $prefered-transition-time linear transform;
+                                animation: push-share $prefered-transition-time linear;
 
                             }
 
@@ -220,13 +208,13 @@ svg.polygon {
 
                     &.settings {
                         svg {
-                            transition: 300ms linear transform;
+                            transition: $prefered-transition-time linear transform;
                             transform: rotate(0deg);
                         }
 
                         &:hover {
                             svg {
-                                transition: 300ms linear transform;
+                                transition: $prefered-transition-time linear transform;
                                 transform: rotate(180deg);
                             }
                         }
@@ -272,6 +260,7 @@ svg.polygon {
 
             p {
                 @include text;
+
                 &.label {
                     opacity: 0.6;
                     user-select: none;
@@ -441,13 +430,13 @@ svg.polygon {
 
                 &.settings {
                     svg {
-                        transition: 300ms linear transform;
+                        transition: $prefered-transition-time linear transform;
                         transform: rotate(0deg);
                     }
 
                     &:hover {
                         svg {
-                            transition: 300ms linear transform;
+                            transition: $prefered-transition-time linear transform;
                             transform: rotate(180deg);
                         }
                     }
@@ -456,7 +445,7 @@ svg.polygon {
                 &.headphones {
                     &:hover {
                         svg {
-                            transition: 300ms linear transform;
+                            transition: $prefered-transition-time linear transform;
                             animation: headphones-anim 400ms linear;
                         }
 
@@ -479,7 +468,7 @@ svg.polygon {
                 &.microphone {
                     &:hover {
                         svg {
-                            transition: 300ms linear transform;
+                            transition: $prefered-transition-time linear transform;
                             animation: microphone-anim 400ms linear;
                         }
 
@@ -510,10 +499,10 @@ svg.polygon {
                 &.leave-call {
                     &:hover {
                         svg {
-                            transition: 300ms linear transform;
+                            transition: $prefered-transition-time linear transform;
                             transform: rotate(120deg);
                             animation: leave-call-anim 600ms linear infinite;
-                            animation-delay: 300ms !important;
+                            animation-delay: $prefered-transition-time !important;
                         }
 
                         @keyframes leave-call-anim {
@@ -536,7 +525,7 @@ svg.polygon {
                     perspective: 1000px;
 
                     svg {
-                        transition: transform 300ms ease;
+                        transition: transform $prefered-transition-time ease;
                         transform-style: preserve-3d;
                     }
 
@@ -707,37 +696,27 @@ svg.polygon {
                     transform: scale(2);
 
                     &.chrismas-event {
-                        background: url('/assets/frames/chrismas-frame-1.svg');
+
+                            $christmas-frames: (
+                                1: (1, 2),
+                                2: (3, 4, 0),
+                                3: (5, 6, 9),
+                                4: (7, 8),
+                            );
+
+                        @each $frame, $states in $christmas-frames {
+                            @each $state in $states {
+                                &[data-state="#{$state}"] {
+                                    background-image: url('/assets/frames/chrismas-frame-#{$frame}.svg');
+                                }
+                            }
+                        }
+
                         background-size: cover !important;
                         background-position: center !important;
                         background-repeat: no-repeat !important;
-
-                        &[data-state="1"],
-                        &[data-state="2"] {
-                            background: url('/assets/frames/chrismas-frame-1.svg');
-                        }
-
-                        &[data-state="3"],
-                        &[data-state="4"],
-                        &[data-state="0"] {
-                            background: url('/assets/frames/chrismas-frame-2.svg');
-                        }
-
-                        &[data-state="5"],
-                        &[data-state="6"],
-                        &[data-state="9"] {
-                            background: url('/assets/frames/chrismas-frame-3.svg');
-                        }
-
-                        &[data-state="8"],
-                        &[data-state="7"] {
-                            background: url('/assets/frames/chrismas-frame-4.svg');
-                        }
                     }
-
-
                 }
-
                 .div-attribut {
                     @include absolute($bottom: 10px, $right: 10px);
                     width: 1.5rem;
@@ -749,7 +728,6 @@ svg.polygon {
                     background-repeat: no-repeat !important;
                     background-size: contain !important;
                 }
-
             }
 
             .div-flex-username {
