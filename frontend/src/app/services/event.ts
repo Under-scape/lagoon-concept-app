@@ -1,4 +1,4 @@
-import { Service } from "@angular/core";
+import { Service, signal } from "@angular/core";
 
 interface DateEvent {
     start: { day: number; month: number };
@@ -9,6 +9,14 @@ interface DateEvent {
 @Service()
 export class EventService {
 
+    public windowWidth = signal(window.innerWidth);
+    public windowHeight = signal(window.innerHeight);
+    private resizeEventHandler = () => this.resizeEvent();
+    private resizeEvent() {
+        this.windowWidth.set(window.innerWidth);
+        this.windowHeight.set(window.innerHeight);
+    }
+
     private static EVENTS: DateEvent[] = [
         {
             start: { day: 1, month: 12 },
@@ -18,15 +26,14 @@ export class EventService {
     ];
 
     load() {
+        window.addEventListener('resize', this.resizeEventHandler);
         if (this.getClass() == 'chrismas-event') {
             this.loadFlakeEvent();
         }
     }
 
     unload() {
-        if (this.getClass() == 'chrismas-event') {
-            this.unloadFlakeEvent();
-        }
+        window.removeEventListener('resize', this.resizeEventHandler);
     }
 
     getClass(date: Date = new Date()): string {
@@ -48,8 +55,7 @@ export class EventService {
 
 
     // Christmass
-    private windowWidth = window.innerWidth;
-    private windowHeight = window.innerHeight;
+    public flakeEventRunning = signal(false);
     private flakeCount = 120;
     private flakes: any[] = [];
     private static FLAKE_SVG = `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -60,8 +66,8 @@ export class EventService {
 
     private createFlake(randomY = true) {
         return {
-            x: Math.random() * this.windowWidth,
-            y: randomY ? Math.random() * this.windowHeight : -10,
+            x: Math.random() * this.windowWidth(),
+            y: randomY ? Math.random() * this.windowHeight() : -10,
             radius: Math.random() * 3.5 + 1,
             speedY: Math.random() * 1.5 + 0.6,
             drift: Math.random() * 0.8 - 0.4,
@@ -71,26 +77,13 @@ export class EventService {
         };
     }
 
-    private resizeFlakeEventHandler = () => this.resizeFlakeEvent();
-
-    private resizeFlakeEvent() {
-        this.windowWidth = window.innerWidth;
-        this.windowHeight = window.innerHeight;
-    }
-
     private loadFlakeEvent() {
         this.flakeImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EventService.FLAKE_SVG)}`;
         for (let i = 0; i < this.flakeCount; i++) {
             this.flakes.push(this.createFlake(true));
         }
 
-        this.updateFlakeEvent();
-
-        window.addEventListener('resize', this.resizeFlakeEventHandler);
-    }
-
-    private unloadFlakeEvent() {
-        window.removeEventListener('resize', this.resizeFlakeEventHandler);
+        this.updateFlakeEvent();   
     }
 
     updateFlakeEvent() {
@@ -98,10 +91,10 @@ export class EventService {
         const ctx = canvas?.getContext("2d");
 
         if (canvas && ctx) {
-            canvas.width = this.windowWidth;
-            canvas.height = this.windowHeight;
+            canvas.width = this.windowWidth();
+            canvas.height = this.windowHeight();
 
-            ctx.clearRect(0, 0, this.windowWidth, this.windowHeight);
+            ctx.clearRect(0, 0, this.windowWidth(), this.windowHeight());
 
             for (let i = 0; i < this.flakes.length; i++) {
                 const f = this.flakes[i];
@@ -109,14 +102,14 @@ export class EventService {
                 f.y += f.speedY;
                 f.x += Math.sin(f.angle) * 0.6 + f.drift;
 
-                if (f.y > this.windowHeight + f.radius) {
+                if (f.y > this.windowHeight() + f.radius) {
                     this.flakes[i] = this.createFlake(false);
                 }
 
-                if (f.x > this.windowWidth + f.radius) {
+                if (f.x > this.windowWidth() + f.radius) {
                     f.x = -f.radius;
                 } else if (f.x < -f.radius) {
-                    f.x = this.windowWidth + f.radius;
+                    f.x = this.windowWidth() + f.radius;
                 }
 
                 const size = f.radius * 6;
