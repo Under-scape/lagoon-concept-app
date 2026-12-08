@@ -42,7 +42,7 @@ export class ChatService {
             html += this.escape(text.slice(last, start));
             html += this.isImageUrl(url)
                 ? `<img  src="${this.apiService.api_url}/proxy?url=${encodeURIComponent(url)}"  alt="" class="chat-img">`
-                : this.escape(url);
+                : `<a href="${this.escape(url)}" target="_blank" rel="noopener noreferrer">${this.escape(url)}</a>`;
             html += this.escape(trailing);
 
             last = start + m[0].length;
