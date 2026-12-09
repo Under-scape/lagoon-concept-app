@@ -1,6 +1,6 @@
 # Plugins
 
-Plugins are written in Lua. Each plugin lives in its own folder inside `server/plugins/`.
+Plugins are written in Lua. Each plugin lives in its own folder inside `plugins/`.
 
 ## Create a plugin
 
