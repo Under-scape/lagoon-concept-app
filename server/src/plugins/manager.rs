@@ -23,13 +23,18 @@ impl PluginManager {
             for dir in plugins_folder {
                 if let Ok(dir) = dir {
                     if dir.path().is_dir() {
-                        match Plugin::new(dir.file_name().into_string().unwrap(), router.clone()) {
-                            Ok(plugin) => {
-                                plugins.push(plugin);
+                        let dir = dir.file_name().into_string().unwrap();
+                        if !dir.starts_with("$") {
+                            match Plugin::new(dir, router.clone()) {
+                                Ok(plugin) => {
+                                    plugins.push(plugin);
+                                }
+                                Err(e) => {
+                                    log_error(&format!("{}", e.to_string()));
+                                }
                             }
-                            Err(e) => {
-                                log_error(&format!("{}", e.to_string()));
-                            }
+                        } else {
+                            log_info(&format!("Plugin '{dir}' disabled."));
                         }
                     }
                 }
