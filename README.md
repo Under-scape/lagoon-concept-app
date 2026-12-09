@@ -17,6 +17,7 @@ Lagoon is a front-end and back-end application with **one single room** and real
 - 🖥️ Screen sharing
 - 🏠 One single room, hosted by you
 - 🔐 Login only: accounts are defined by the host in a config file, there is no public registration
+- 🧩 Lua plugins, see [server/plugins](./server/plugins/README.md)
 - 🐳 One-click launch with Docker
 - 🪶 Static front-end, lightweight Rust back-end
 
@@ -40,6 +41,7 @@ docker run -d \
   -e SERVER_PUBLIC_IP=<your public IP> \
   -e HASH_SALT=<random string, 32+ characters> \
   -v ./config.yaml:/app/config.yaml \
+  -v ./plugins:/app/plugins \
   thedrewen/lagoon
 ```
 
