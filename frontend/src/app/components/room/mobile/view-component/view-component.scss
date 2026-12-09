@@ -557,7 +557,7 @@
 
 .div-sidebar-mobile-container {
     
-    height: calc(95svh);
+    height: calc(95svh - 75px);
     width: calc(100svw - 2px);
     display: flex;
     flex-direction: column;
