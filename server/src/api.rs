@@ -4,9 +4,9 @@ use warp::{Filter, reject::Rejection, reply::Reply};
 use crate::{mediasoup::manager::MediaSoupManager, utils::config::Config};
 
 pub mod login;
+pub mod proxy;
 pub mod room;
 pub mod users;
-pub mod proxy;
 
 pub fn routes(
     config: Config,

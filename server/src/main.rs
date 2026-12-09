@@ -3,6 +3,7 @@ use crate::app::App;
 pub mod api;
 pub mod app;
 pub mod mediasoup;
+pub mod plugins;
 pub mod utils;
 pub mod ws;
 

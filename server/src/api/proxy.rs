@@ -1,14 +1,18 @@
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
-use reqwest::{header::{CACHE_CONTROL, CONTENT_TYPE, LOCATION}, redirect::Policy, Url};
+use reqwest::{
+    Url,
+    header::{CACHE_CONTROL, CONTENT_TYPE, LOCATION},
+    redirect::Policy,
+};
 use serde::Deserialize;
 use tokio::net::lookup_host;
 use warp::{
+    Filter,
     http::{Response, StatusCode},
     reject::Rejection,
     reply::{self, Reply},
-    Filter,
 };
 
 const MAX_BYTES: usize = 10 * 1024 * 1024;
@@ -39,8 +43,12 @@ fn is_public(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v) => {
             let o = v.octets();
-            !(v.is_private() || v.is_loopback() || v.is_link_local() || v.is_unspecified()
-                || v.is_broadcast() || v.is_multicast()
+            !(v.is_private()
+                || v.is_loopback()
+                || v.is_link_local()
+                || v.is_unspecified()
+                || v.is_broadcast()
+                || v.is_multicast()
                 || o[0] == 0
                 || (o[0] == 100 && (o[1] & 0xc0) == 64))
         }
@@ -49,9 +57,11 @@ fn is_public(ip: IpAddr) -> bool {
                 return is_public(IpAddr::V4(v4));
             }
             let s = v.segments()[0];
-            !(v.is_loopback() || v.is_unspecified() || v.is_multicast()
-                || (s & 0xfe00) == 0xfc00  
-                || (s & 0xffc0) == 0xfe80) 
+            !(v.is_loopback()
+                || v.is_unspecified()
+                || v.is_multicast()
+                || (s & 0xfe00) == 0xfc00
+                || (s & 0xffc0) == 0xfe80)
         }
     }
 }
@@ -73,7 +83,7 @@ async fn fetch(raw: &str) -> Result<(Vec<u8>, String), StatusCode> {
         if addrs.is_empty() || !addrs.iter().all(|a| is_public(a.ip())) {
             return Err(StatusCode::FORBIDDEN);
         }
-        
+
         let client = reqwest::Client::builder()
             .redirect(Policy::none())
             .timeout(Duration::from_secs(10))
@@ -82,10 +92,17 @@ async fn fetch(raw: &str) -> Result<(Vec<u8>, String), StatusCode> {
             .build()
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-        let mut resp = client.get(url.clone()).send().await.map_err(|_| StatusCode::BAD_GATEWAY)?;
+        let mut resp = client
+            .get(url.clone())
+            .send()
+            .await
+            .map_err(|_| StatusCode::BAD_GATEWAY)?;
 
         if resp.status().is_redirection() {
-            let loc = resp.headers().get(LOCATION).and_then(|v| v.to_str().ok())
+            let loc = resp
+                .headers()
+                .get(LOCATION)
+                .and_then(|v| v.to_str().ok())
                 .ok_or(StatusCode::BAD_GATEWAY)?;
             url = url.join(loc).map_err(|_| StatusCode::BAD_GATEWAY)?;
             continue;
@@ -94,8 +111,12 @@ async fn fetch(raw: &str) -> Result<(Vec<u8>, String), StatusCode> {
             return Err(StatusCode::BAD_GATEWAY);
         }
 
-        let ct = resp.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())
-            .unwrap_or("").to_string();
+        let ct = resp
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
         if !ct.starts_with("image/") || ct.starts_with("image/svg") {
             return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
         }

@@ -4,6 +4,7 @@ use warp::Filter;
 use crate::{
     api,
     mediasoup::manager::MediaSoupManager,
+    plugins::manager::PluginManager,
     utils::{config::Config, logger::log_info},
     ws,
 };
@@ -11,6 +12,7 @@ use crate::{
 pub struct App {
     config: Config,
     mediasoup_manager: MediaSoupManager,
+    plugin_manager: PluginManager,
 }
 
 impl App {
@@ -18,10 +20,12 @@ impl App {
         let _ = dotenv();
         let config = Config::new();
         let mediasoup_manager = MediaSoupManager::new(&config.clone()).await;
+        let plugin_manager = PluginManager::new(mediasoup_manager.router().read().await.clone());
 
         Self {
             config,
             mediasoup_manager,
+            plugin_manager,
         }
     }
 
@@ -40,6 +44,7 @@ impl App {
             .or(ws::route(
                 self.config.clone(),
                 self.mediasoup_manager.clone(),
+                self.plugin_manager.clone()
             )) // WebSocket
             .or(warp::fs::file("static/index.html"))
             .with(cors); // Else take Index (Angular -> Not found ? -> custom 404)

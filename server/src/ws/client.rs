@@ -16,6 +16,7 @@ use mediasoup::{
     types::rtp_parameters::{MediaKind, RtpCapabilities, RtpParameters},
     webrtc_transport::{WebRtcTransport, WebRtcTransportRemoteParameters},
 };
+use mlua::UserData;
 use tokio::{
     sync::{RwLock, mpsc::UnboundedSender},
     time::timeout,
@@ -24,13 +25,10 @@ use uuid::Uuid;
 use warp::filters::ws::{Message, WebSocket};
 
 use crate::{
-    api::{login::SessionJwt, users::me::decode_jwt},
-    mediasoup::{manager::MediaSoupManager, router::LagoonRouter},
-    utils::{
+    api::{login::SessionJwt, users::me::decode_jwt}, mediasoup::{manager::MediaSoupManager, router::LagoonRouter}, plugins::manager::PluginManager, utils::{
         config::Config,
         logger::{self, log_info},
-    },
-    ws::{
+    }, ws::{
         body::{WsRequest, WsRequestKind, WsResponse, WsResponseKind},
         states::{ClientState, ScreenShareState},
     },
@@ -47,6 +45,7 @@ pub struct Client {
     connected: bool,
     router: LagoonRouter,
     mediasoup_manager: MediaSoupManager,
+    pm: PluginManager,
 
     // MS
     producer_transport: Option<WebRtcTransport>,
@@ -68,7 +67,7 @@ pub struct Client {
 }
 
 impl Client {
-    pub async fn new(config: Config, mediasoup_manager: MediaSoupManager) -> Self {
+    pub async fn new(config: Config, mediasoup_manager: MediaSoupManager, pm: PluginManager) -> Self {
         let uuid = Uuid::new_v4().to_string();
 
         let router = mediasoup_manager.router().read().await.clone();
@@ -81,6 +80,7 @@ impl Client {
             mediasoup_manager,
             session: None,
             connected: false,
+            pm,
 
             consumers_transport: None,
             producer_transport: None,
@@ -138,7 +138,7 @@ impl Client {
                                         self.session = Some(session);
 
                                         self.connected = true;
-                                        self.router.add_client(self.clone()).await;
+                                        self.router.add_client(self.clone(), &self.pm).await;
 
                                         self.send(WsResponse {
                                             kind: WsResponseKind::Auth {
@@ -693,5 +693,14 @@ impl Client {
                 });
             }
         }
+    }
+}
+
+impl UserData for Client {
+    fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("id", |_, this| Ok(this.session().clone().unwrap().id().clone()));
+        fields.add_field_method_get("display_name", |_, this| Ok(this.session().clone().unwrap().display_name().clone()));
+        fields.add_field_method_get("avatar", |_, this| Ok(this.session().clone().unwrap().avatar().clone()));
+        fields.add_field_method_get("is_admin", |_, this| Ok(this.session().clone().unwrap().is_admin().clone()));
     }
 }

@@ -21,8 +21,7 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::{
-    utils::{config::Config, logger},
-    ws::{
+    plugins::{manager::PluginManager, plugin::Plugin}, utils::{config::Config, logger}, ws::{
         body::{WsResponse, WsResponseKind},
         client::Client,
         states::ClientState,
@@ -115,7 +114,7 @@ impl LagoonRouter {
 
             has_screen_share: Arc::new(AtomicBool::new(false)),
             client_uuid_screen_share: Arc::new(RwLock::new("".to_string())),
-            screen_share_uuid: Arc::new(RwLock::new("".to_string())),
+            screen_share_uuid: Arc::new(RwLock::new("".to_string()))
         }
     }
 
@@ -129,14 +128,14 @@ impl LagoonRouter {
             "Client #{} has logged out.",
             session.display_name()
         ));
-        
-        if self.has_screen_share.load(Ordering::Relaxed) && self.client_uuid_screen_share().read().await.clone() == client.uuid().clone()
+
+        if self.has_screen_share.load(Ordering::Relaxed)
+            && self.client_uuid_screen_share().read().await.clone() == client.uuid().clone()
         {
             self.close_screen_share().await;
         }
-        
+
         self.clients.write().await.remove(client.uuid());
-        
 
         for c in self.clients.read().await.values() {
             let uuid = Uuid::new_v4().to_string();
@@ -147,10 +146,9 @@ impl LagoonRouter {
                 transaction_uuid: uuid,
             });
         }
-
     }
 
-    pub async fn add_client(&self, client: Client) {
+    pub async fn add_client(&self, client: Client, pm: &PluginManager) {
         let session = client.session().clone().unwrap();
         logger::log_info(&format!(
             "Client #{} has logged in.",
@@ -160,7 +158,7 @@ impl LagoonRouter {
             .write()
             .await
             .insert(client.uuid().clone(), client.clone());
-
+        
         for c in self.clients.read().await.values() {
             if c.uuid().clone() != client.uuid().clone() {
                 let uuid = Uuid::new_v4().to_string();
@@ -172,6 +170,8 @@ impl LagoonRouter {
                 });
             }
         }
+
+        pm.on_client_connect(client.clone()).await;
     }
 
     pub async fn create_transport(&self, client: &Client) -> WebRtcTransport {
