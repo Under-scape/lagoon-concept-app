@@ -3,6 +3,7 @@ import { Api } from '../../services/api';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CookieService } from 'ngx-cookie-service';
 import { Router } from '@angular/router';
+import { EventService } from '../../services/event';
 
 @Component({
     imports: [],
@@ -15,6 +16,7 @@ export class Login {
     private readonly apiService = inject(Api);
     private readonly cookieService = inject(CookieService);
     private readonly router = inject(Router);
+    public readonly eventService = inject(EventService);
 
     id = signal("");
     password = signal("");
@@ -28,6 +30,15 @@ export class Login {
         this.password.set((event.target as HTMLInputElement).value);
     }
 
+    
+    ngOnInit(): void {
+        this.eventService.load();
+    }
+
+    ngOnDestroy(): void {
+        this.eventService.unload();
+    }
+    
     async login() {
         this.on_login.set(true);
         try {

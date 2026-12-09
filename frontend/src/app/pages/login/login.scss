@@ -45,7 +45,69 @@
         align-self: stretch;
         border-radius: 7.5px;
         background: var(--color-container);
+        .div-title-event-news {
+            @include absolute-center();
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 3.75px;
 
+
+            .div-flex-title {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 3.75px;
+                .flex-logo {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 15px;
+                    img {
+                        width: 89.0px;
+                        height: 71.0px;
+                        object-fit: cover;
+
+                    }
+                    svg path {
+                        fill: var(--color-text);
+                    }
+                }
+
+                h4 {
+                    color: var(--color-text);
+                    text-align: center;
+                    font-family: Sora;
+                    font-size: 16px;
+                    font-style: normal;
+                    font-weight: 400;
+                    line-height: normal;
+                    text-transform: uppercase;
+                    opacity: 0.8;
+
+                }
+
+            }
+            .div-flex-update-name {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 10px;
+                width: 150%;
+
+                h3 {
+                    color: var(--color-text);
+                    text-align: center;
+                    font-family: Lora;
+                    font-size: 48px;
+                    font-style: normal;
+                    font-weight: 700;
+                    line-height: 100%;
+
+                }
+
+            }
+        }
         .div-credit-flex {
             display: flex;
             position: absolute;

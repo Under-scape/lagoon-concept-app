@@ -9,6 +9,14 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: 'Lora';
+    src: url('/assets/Lora-Variable.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 * {
     margin: 0;
     padding: 0;

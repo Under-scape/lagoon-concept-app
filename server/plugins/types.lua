@@ -5,8 +5,15 @@
 ---@param seconds number
 function sleep(seconds) end
 
+---@class Message
+---@field content string
+---@field author_uuid string
+---@field author_name string
+---@field author_avatar string
+---@field author_is_admin string
 
 ---@class Client
+---@field uuid string?
 ---@field id string?
 ---@field display_name string?
 ---@field avatar string? 
@@ -29,6 +36,8 @@ function Client:set_force_muted(value) end
 ---@field display_name? string Filename in static/
 ---@field display_avatar? string
 ---@field on_client_connect? fun(client: Client)
+---@field on_client_disconnect? fun(client: Client)
+---@field on_message? async fun(message: Message): boolean
 
 
 ---@class Router

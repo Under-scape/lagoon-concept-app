@@ -52,4 +52,46 @@ impl PluginManager {
             }
         }
     }
+
+    pub async fn on_client_disconnect(&self, client: Client) {
+        for p in self.plugins.iter() {
+            if let Ok(f) = p.meta().get("on_client_disconnect") as Result<Function> {
+                let cc = client.clone();
+                tokio::spawn(async move {
+                    let _ = f.call_async::<()>(cc.clone()).await;
+                });
+            }
+        }
+    }
+
+    pub async fn on_message(
+        &self,
+        content: String,
+        author_uuid: String,
+        author_name: String,
+        author_avatar: String,
+        author_is_admin: bool,
+    ) -> bool {
+        let mut result = false;
+        for p in self.plugins.iter() {
+            if let Ok(f) = p.meta().get("on_message") as Result<Function> {
+                let table = p.lua().create_table_from([
+                    ("content", content.clone()),
+                    ("author_uuid", author_uuid.clone()),
+                    ("author_avatar", author_avatar.clone()),
+                    ("author_name", author_name.clone()),
+                ]);
+
+                if let Ok(table) = table {
+                    let _ = table.set("author_is_admin", author_is_admin);
+                    let r = f.call_async::<bool>(table).await;
+
+                    if let Ok(r) = r {
+                        result = result || r;
+                    }
+                }
+            }
+        }
+        result
+    }
 }

@@ -36,6 +36,10 @@ export class EventService {
         window.removeEventListener('resize', this.resizeEventHandler);
     }
 
+    getYear(): number {
+        return (new Date()).getFullYear();
+    }
+
     getClass(date: Date = new Date()): string {
 
 

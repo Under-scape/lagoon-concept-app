@@ -9,3 +9,10 @@ users:
     avatar: /assets/default_profile_picture.png
     # Admin
     is_admin: true
+  
+  invite:
+    display_name: invite
+    # invite
+    hash_password: $2a$10$n/3DzDdNBH89MzuqOepkiO9lEvQm85qT.tdRl9Gxv5dPTk7pYX56.
+    avatar: /assets/default_profile_picture.png
+    is_admin: false

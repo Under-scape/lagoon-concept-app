@@ -7,10 +7,26 @@ local plugin = {
 }
 
 function plugin.on_client_connect(client)
+    if not client.is_admin then
+        client:set_force_muted(true);
+        router:send_message(client.display_name .. ' has just joined to approve it: "!approve '.. client.uuid ..'"')
+    end
+end
 
-    -- if client.is_admin then
-        router:send_message(client.display_name .. ' has just joined to approve it: "!approve '.. client.id ..'"')
-    -- end
+function plugin.on_message(message)
+    if message.author_is_admin and string.sub(message.content, 0, 9) == '!approve ' then
+        local user = router:get_clients()[string.sub(message.content, 10)]
+        if user and user.is_force_muted then
+            user:set_force_muted(false)
+            router:send_message(user.id .. " approved !")
+            return true
+        else
+            router:send_message("Client not found !")
+            return true
+        end
+    end
+
+    return false
 end
 
 return plugin

@@ -10,4 +10,4 @@ function plugin.on_enable()
     print("Hello World !")
 end
 
-return plugin;
+return plugin

@@ -502,21 +502,36 @@ impl Client {
                                 WsRequestKind::Message { content } => {
                                     if content.len() < 255 && content.len() > 0 {
                                         if self.connected {
-                                            let clients =
-                                                self.router.clients().read().await.clone();
                                             let session = self.session.clone().unwrap();
+                                            let cancel = self
+                                                .pm
+                                                .on_message(
+                                                    content.clone(),
+                                                    self.uuid.clone(),
+                                                    session.display_name().clone(),
+                                                    session.avatar().clone(),
+                                                    session.is_admin().clone(),
+                                                )
+                                                .await;
 
-                                            for c in clients.values() {
-                                                c.send(WsResponse {
-                                                    kind: WsResponseKind::Message {
-                                                        content: content.clone(),
-                                                        author_uuid: self.uuid.clone(),
-                                                        author_name: session.display_name().clone(),
-                                                        author_avatar: session.avatar().clone(),
-                                                        author_is_admin: *session.is_admin(),
-                                                    },
-                                                    transaction_uuid: uuid.clone(),
-                                                });
+                                            if !cancel {
+                                                let clients =
+                                                    self.router.clients().read().await.clone();
+
+                                                for c in clients.values() {
+                                                    c.send(WsResponse {
+                                                        kind: WsResponseKind::Message {
+                                                            content: content.clone(),
+                                                            author_uuid: self.uuid.clone(),
+                                                            author_name: session
+                                                                .display_name()
+                                                                .clone(),
+                                                            author_avatar: session.avatar().clone(),
+                                                            author_is_admin: *session.is_admin(),
+                                                        },
+                                                        transaction_uuid: uuid.clone(),
+                                                    });
+                                                }
                                             }
                                         }
 
@@ -555,6 +570,7 @@ impl Client {
             self.router.remove_client(&self).await;
         }
 
+        self.pm.on_client_disconnect(self.clone()).await;
         logger::log_info(&format!(
             "Closing the connection ({})...",
             self.uuid.clone()
@@ -707,6 +723,9 @@ impl Client {
 impl UserData for Client {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         // Session (Cannot change)
+        fields.add_field_method_get("uuid", |_, this| {
+            Ok(this.uuid.clone())
+        });
         fields.add_field_method_get("id", |_, this| {
             Ok(this.session().as_ref().map(|s| s.id().clone()))
         });
