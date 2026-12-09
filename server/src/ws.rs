@@ -1,6 +1,9 @@
 use warp::{Filter, filters::ws::Ws, reject::Rejection, reply::Reply};
 
-use crate::{mediasoup::manager::MediaSoupManager, plugins::manager::PluginManager, utils::config::Config, ws::client::Client};
+use crate::{
+    mediasoup::manager::MediaSoupManager, plugins::manager::PluginManager, utils::config::Config,
+    ws::client::Client,
+};
 
 pub mod body;
 pub mod client;
@@ -9,7 +12,7 @@ pub mod states;
 pub fn route(
     config: Config,
     mediasoup_manager: MediaSoupManager,
-    pm: PluginManager
+    pm: PluginManager,
 ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::ws()
         .and(warp::path("ws"))

@@ -17,11 +17,14 @@ use mediasoup::{
     webrtc_transport::{WebRtcTransport, WebRtcTransportOptions},
     worker::Worker,
 };
+use mlua::{Table, UserData};
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::{
-    plugins::{manager::PluginManager, plugin::Plugin}, utils::{config::Config, logger}, ws::{
+    plugins::manager::PluginManager,
+    utils::{config::Config, logger},
+    ws::{
         body::{WsResponse, WsResponseKind},
         client::Client,
         states::ClientState,
@@ -114,7 +117,7 @@ impl LagoonRouter {
 
             has_screen_share: Arc::new(AtomicBool::new(false)),
             client_uuid_screen_share: Arc::new(RwLock::new("".to_string())),
-            screen_share_uuid: Arc::new(RwLock::new("".to_string()))
+            screen_share_uuid: Arc::new(RwLock::new("".to_string())),
         }
     }
 
@@ -158,7 +161,7 @@ impl LagoonRouter {
             .write()
             .await
             .insert(client.uuid().clone(), client.clone());
-        
+
         for c in self.clients.read().await.values() {
             if c.uuid().clone() != client.uuid().clone() {
                 let uuid = Uuid::new_v4().to_string();
@@ -198,5 +201,38 @@ impl LagoonRouter {
         if let Some(c) = client {
             c.close_screen_share().await;
         }
+    }
+}
+
+impl UserData for LagoonRouter {
+    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        methods.add_async_method("get_clients", async move |_, this, ()| {
+            let clients = this.clients().read().await.clone();
+            Ok(clients)
+        });
+
+        methods.add_async_method("send_message", async move |lua, this, message: String| {
+            let table = lua.named_registry_value::<Table>("plugin")?;
+            let plugin_name = table.get::<String>("name")?;
+            let plugin_folder = table.get::<String>("folder")?;
+
+            let clients = this.clients.read().await.clone();
+            for client in clients.values() {
+                client.send(WsResponse {
+                    kind: WsResponseKind::Message {
+                        content: message.clone(),
+                        author_uuid: plugin_name.clone(),
+                        author_name: table.get("display_name").unwrap_or(plugin_name.clone()),
+                        author_avatar: table.get("display_avatar").map_or(
+                            "/assets/default_profile_picture.png".to_string(),
+                            |v: String| format!("/plugins/{plugin_folder}/{v}"),
+                        ),
+                        author_is_admin: true,
+                    },
+                    transaction_uuid: Uuid::new_v4().to_string(),
+                });
+            }
+            Ok(())
+        });
     }
 }

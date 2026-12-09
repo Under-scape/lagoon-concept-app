@@ -4,7 +4,7 @@ use warp::Filter;
 use crate::{
     api,
     mediasoup::manager::MediaSoupManager,
-    plugins::manager::PluginManager,
+    plugins::{self, manager::PluginManager},
     utils::{config::Config, logger::log_info},
     ws,
 };
@@ -37,6 +37,7 @@ impl App {
 
         let routes = warp::any()
             .and(warp::fs::dir("static/")) // Default take files in static
+            .or(plugins::route(&self.plugin_manager))
             .or(api::routes(
                 self.config.clone(),
                 self.mediasoup_manager.clone(),
@@ -44,7 +45,7 @@ impl App {
             .or(ws::route(
                 self.config.clone(),
                 self.mediasoup_manager.clone(),
-                self.plugin_manager.clone()
+                self.plugin_manager.clone(),
             )) // WebSocket
             .or(warp::fs::file("static/index.html"))
             .with(cors); // Else take Index (Angular -> Not found ? -> custom 404)

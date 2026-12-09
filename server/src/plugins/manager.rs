@@ -1,12 +1,16 @@
 use mlua::{Function, Result};
 
-use crate::{mediasoup::router::LagoonRouter, plugins::plugin::Plugin, utils::logger::log_info, ws::client::Client};
+use crate::{
+    mediasoup::router::LagoonRouter,
+    plugins::plugin::Plugin,
+    utils::logger::{log_error, log_info},
+    ws::client::Client,
+};
 use std::{fs, sync::Arc};
 
 #[derive(Clone, Debug)]
 pub struct PluginManager {
-    plugins: Arc<Vec<Plugin>>,
-    router: LagoonRouter
+    pub plugins: Arc<Vec<Plugin>>,
 }
 
 impl PluginManager {
@@ -19,9 +23,13 @@ impl PluginManager {
             for dir in plugins_folder {
                 if let Ok(dir) = dir {
                     if dir.path().is_dir() {
-                        let plugin = Plugin::new(dir.file_name().into_string().unwrap());
-                        if let Some(plugin) = plugin {
-                            plugins.push(plugin);
+                        match Plugin::new(dir.file_name().into_string().unwrap(), router.clone()) {
+                            Ok(plugin) => {
+                                plugins.push(plugin);
+                            }
+                            Err(e) => {
+                                log_error(&format!("{}", e.to_string()));
+                            }
                         }
                     }
                 }
@@ -30,7 +38,6 @@ impl PluginManager {
         log_info("Plugins have finished loading!");
 
         Self {
-            router,
             plugins: Arc::new(plugins),
         }
     }
@@ -38,9 +45,10 @@ impl PluginManager {
     pub async fn on_client_connect(&self, client: Client) {
         for p in self.plugins.iter() {
             if let Ok(f) = p.meta().get("on_client_connect") as Result<Function> {
-                let _ = f.call::<()>(client.clone());
-            } else {
-                println!("not found");
+                let cc = client.clone();
+                tokio::spawn(async move {
+                    let _ = f.call_async::<()>(cc.clone()).await;
+                });
             }
         }
     }

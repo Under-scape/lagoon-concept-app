@@ -25,10 +25,14 @@ use uuid::Uuid;
 use warp::filters::ws::{Message, WebSocket};
 
 use crate::{
-    api::{login::SessionJwt, users::me::decode_jwt}, mediasoup::{manager::MediaSoupManager, router::LagoonRouter}, plugins::manager::PluginManager, utils::{
+    api::{login::SessionJwt, users::me::decode_jwt},
+    mediasoup::{manager::MediaSoupManager, router::LagoonRouter},
+    plugins::manager::PluginManager,
+    utils::{
         config::Config,
         logger::{self, log_info},
-    }, ws::{
+    },
+    ws::{
         body::{WsRequest, WsRequestKind, WsResponse, WsResponseKind},
         states::{ClientState, ScreenShareState},
     },
@@ -67,7 +71,11 @@ pub struct Client {
 }
 
 impl Client {
-    pub async fn new(config: Config, mediasoup_manager: MediaSoupManager, pm: PluginManager) -> Self {
+    pub async fn new(
+        config: Config,
+        mediasoup_manager: MediaSoupManager,
+        pm: PluginManager,
+    ) -> Self {
         let uuid = Uuid::new_v4().to_string();
 
         let router = mediasoup_manager.router().read().await.clone();
@@ -698,9 +706,50 @@ impl Client {
 
 impl UserData for Client {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("id", |_, this| Ok(this.session().clone().unwrap().id().clone()));
-        fields.add_field_method_get("display_name", |_, this| Ok(this.session().clone().unwrap().display_name().clone()));
-        fields.add_field_method_get("avatar", |_, this| Ok(this.session().clone().unwrap().avatar().clone()));
-        fields.add_field_method_get("is_admin", |_, this| Ok(this.session().clone().unwrap().is_admin().clone()));
+        // Session (Cannot change)
+        fields.add_field_method_get("id", |_, this| {
+            Ok(this.session().as_ref().map(|s| s.id().clone()))
+        });
+        fields.add_field_method_get("display_name", |_, this| {
+            Ok(this.session().as_ref().map(|s| s.display_name().clone()))
+        });
+        fields.add_field_method_get("avatar", |_, this| {
+            Ok(this.session().as_ref().map(|s| s.avatar().clone()))
+        });
+        fields.add_field_method_get("is_admin", |_, this| {
+            Ok(this.session().as_ref().map(|s| *s.is_admin()))
+        });
+
+        // Client
+        fields.add_field_method_get("is_muted", |_, this| {
+            Ok(this.is_muted.load(Ordering::Relaxed))
+        });
+        fields.add_field_method_get("is_deafened", |_, this| {
+            Ok(this.is_deafened.load(Ordering::Relaxed))
+        });
+
+        // Force
+        fields.add_field_method_get("is_force_muted", |_, this| {
+            Ok(this.is_force_muted.load(Ordering::Relaxed))
+        });
+        fields.add_field_method_get("is_force_deafened", |_, this| {
+            Ok(this.is_force_deafened.load(Ordering::Relaxed))
+        });
+    }
+
+    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        methods.add_async_method("set_force_muted", async move |_, this, value: bool| {
+            this.is_force_muted.store(value, Ordering::Relaxed);
+            let router_clients = this.router.clients().read().await.clone();
+            for c in router_clients.values() {
+                c.send(WsResponse {
+                    kind: WsResponseKind::SyncClientState {
+                        client: ClientState::from_client(&this).await,
+                    },
+                    transaction_uuid: Uuid::new_v4().to_string(),
+                });
+            }
+            Ok(())
+        });
     }
 }

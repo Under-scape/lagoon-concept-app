@@ -153,7 +153,7 @@
             @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && lagoonService.isSpeak()) ||
             lagoonService.selfScreenShare()) {
             <div
-                [class]="['div-user', lagoonService.isDeafened() && 'cant-ear', lagoonService.isMuted() && 'muted', lagoonService.isSpeak() && 'talk']">
+                [class]="['div-user', (lagoonService.isDeafened() || lagoonService.isForceDeafened()) && 'cant-ear', (lagoonService.isMuted() || lagoonService.isForceMuted() ) && 'muted', lagoonService.isSpeak() && 'talk']">
                 <div [class]="['div-profile-picture']" [style]="'background: url('+api.user().avatar+')'"
                     [id]="'user-icon-'+lagoonService.uuid">
                     <div class="div-attribut"></div>
@@ -171,7 +171,7 @@
             }
             @for (u of [...lagoonService.clients().values()]; track $index) {
             @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && u.speak) || u.screen_shared) {
-            <div [class]="['div-user', u.deafened && 'cant-ear', u.muted && 'muted', u.speak && 'talk', ]">
+            <div [class]="['div-user', (u.deafened || u.is_force_deafened) && 'cant-ear', (u.muted || u.is_force_muted) && 'muted', u.speak && 'talk', ]">
                 <div [class]="['div-profile-picture']" id="avatar1" [style]="'background: url('+u.avatar+')'"
                     [id]="'user-icon-'+u.uuid">
                     <div class="div-attribut"></div>

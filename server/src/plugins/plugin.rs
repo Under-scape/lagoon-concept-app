@@ -1,10 +1,13 @@
 use std::path::Path;
-use colorama::Colored;
 
 use getset::Getters;
-use mlua::{Function, Lua, Result, Table, Value, Variadic};
+use mlua::{Function, Lua, Result, Table};
 
-use crate::utils::logger::{log_error, log_info};
+use crate::{
+    mediasoup::router::LagoonRouter,
+    plugins::api::store_lua_function,
+    utils::logger::{log_error, log_info},
+};
 
 #[derive(Debug, Getters)]
 #[getset(get = "pub")]
@@ -14,71 +17,54 @@ pub struct Plugin {
     author: String,
     lua: Lua,
     meta: Table,
+    folder: String,
+    router: LagoonRouter,
 }
 
 impl Plugin {
-    pub fn new(folder: String) -> Option<Self> {
+    pub fn new(folder: String, router: LagoonRouter) -> Result<Self> {
         let lua = Lua::new();
-        let meta: Result<Table> = lua
+        let meta: Table = lua
             .load(Path::new(&format!("plugins/{folder}/plugin.lua")))
-            .eval();
+            .eval()
+            .map_err(|_| {
+                mlua::Error::runtime(format!("Unable to read the '{folder}' plugin folder."))
+            })?;
 
-        if let Ok(meta) = meta {
-            let name: Result<String> = meta.get("name");
-            let version: Result<String> = meta.get("version");
-            let author: Result<String> = meta.get("author");
+        let name: String = meta
+            .get("name")
+            .map_err(|_| mlua::Error::runtime(format!("Plugin '{folder}' must contain a name!")))?;
+        let version: String = meta.get("version").map_err(|_| {
+            mlua::Error::runtime(format!("Plugin '{folder}' must contain a version!"))
+        })?;
+        let author: String = meta.get("author").map_err(|_| {
+            mlua::Error::runtime(format!("Plugin '{folder}' must contain a author!"))
+        })?;
 
-            if name.is_err() {
-                log_error(&format!("Plugin '{folder}' must contain a plugin_name!"));
-                return None;
+        lua.globals().set("router", router.clone())?;
+        store_lua_function(&lua, name.clone())?;
+        let on_enable: Result<Function> = meta.get("on_enable");
+        if let Ok(on_enable) = on_enable {
+            if let Err(e) = on_enable.call::<()>(()) {
+                log_error(&format!("P[{folder}] Error in on_enable : {e}"));
             }
-
-            if version.is_err() {
-                log_error(&format!("Plugin '{folder}' must contain a plugin_version!"));
-                return None;
-            }
-
-            if author.is_err() {
-                log_error(&format!("Plugin '{folder}' must contain a plugin_author!"));
-                return None;
-            }
-
-            store_print(&lua, name.clone().unwrap());
-            let on_enable: Result<Function> = meta.get("on_enable");
-            if let Ok(on_enable) = on_enable {
-                if let Err(e) = on_enable.call::<()>(()) {
-                    log_error(&format!("P[{folder}] Error in on_enable : {e}"));
-                }
-            }
-            log_info(&format!("Plugin '{}', created at by '{}', version '{}' loaded !", name.clone().unwrap(), author.clone().unwrap(), version.clone().unwrap()));
-            return Some(Self {
-                name: name.unwrap(),
-                version: version.unwrap(),
-                author: author.unwrap(),
-                lua,
-                meta,
-            });
         }
 
-        log_error(&format!("Unable to read the '{folder}' plugin folder."));
+        meta.set("folder", folder.clone())?;
+        lua.set_named_registry_value("plugin", meta.clone())?;
 
-        None
-    }
-}
-
-fn store_print(lua: &Lua, prefix: String) {
-    let print = lua.create_function(move |_, args: Variadic<Value>| {
-        let msg = args
-            .iter()
-            .map(|v| v.to_string().unwrap_or_else(|_| "?".to_string()))
-            .collect::<Vec<_>>()
-            .join("\t");
-        
-        log_info(&format!("P[{prefix}] {msg}").color("cyan"));
-        Ok(())
-    });
-
-    if let Ok(print) = print {
-        let _ = lua.globals().set("print", print);
+        log_info(&format!(
+            "Plugin '{}', created at by '{}', version '{}' loaded !",
+            &name, &author, &version
+        ));
+        return Ok(Self {
+            name: name,
+            folder,
+            version: version,
+            author: author,
+            lua,
+            meta,
+            router,
+        });
     }
 }

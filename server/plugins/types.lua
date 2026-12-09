@@ -1,15 +1,43 @@
 -- plugins/types.lua
 ---@meta _
 
----@class User
----@field id string
----@field display_name string
----@field avatar string
----@field is_admin boolean
+
+---@param seconds number
+function sleep(seconds) end
+
+
+---@class Client
+---@field id string?
+---@field display_name string?
+---@field avatar string? 
+---@field is_admin boolean?
+---@field is_muted boolean
+---@field is_deafened boolean
+---@field is_force_muted boolean
+---@field is_force_deafened boolean
+local Client = {}
+
+---@param value boolean
+function Client:set_force_muted(value) end
+
 
 ---@class Plugin
 ---@field name string
 ---@field version string
 ---@field author string
 ---@field on_enable? fun()
----@field on_client_connect? fun(client: User)
+---@field display_name? string Filename in static/
+---@field display_avatar? string
+---@field on_client_connect? fun(client: Client)
+
+
+---@class Router
+local Router = {}
+
+---@return table<string, Client>
+function Router:get_clients() end
+---@param message string
+function Router:send_message(message) end
+
+---@type Router 
+router = nil
