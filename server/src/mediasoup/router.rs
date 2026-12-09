@@ -225,7 +225,10 @@ impl UserData for LagoonRouter {
                         author_name: table.get("display_name").unwrap_or(plugin_name.clone()),
                         author_avatar: table.get("display_avatar").map_or(
                             "/assets/default_profile_picture.png".to_string(),
-                            |v: String| format!("/plugins/{plugin_folder}/{v}"),
+                            |v: String| {
+                                let base = if cfg!(debug_assertions) { "http://localhost:3030" } else { "" };
+                                format!("{base}/plugins/{plugin_folder}/{v}")
+                            },
                         ),
                         author_is_admin: true,
                     },
