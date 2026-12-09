@@ -33,8 +33,8 @@ function Client:set_force_muted(value) end
 ---@field version string
 ---@field author string
 ---@field on_enable? fun()
----@field display_name? string Filename in static/
----@field display_avatar? string
+---@field display_name? string Display Name for message
+---@field display_avatar? string Filename in static/
 ---@field on_client_connect? fun(client: Client)
 ---@field on_client_disconnect? fun(client: Client)
 ---@field on_message? async fun(message: Message): boolean
