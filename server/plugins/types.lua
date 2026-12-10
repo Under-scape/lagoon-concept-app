@@ -7,6 +7,7 @@ function sleep(seconds) end
 
 ---@class Message
 ---@field content string
+---@field author_id string
 ---@field author_uuid string This value is unique to a single instance; if a client disconnects, this value will change the next time the client reconnects.
 ---@field author_name string
 ---@field author_avatar string
