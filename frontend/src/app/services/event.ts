@@ -15,6 +15,12 @@ export class EventService {
     private resizeEvent() {
         this.windowWidth.set(window.innerWidth);
         this.windowHeight.set(window.innerHeight);
+
+        if (this.windowWidth() >= 1000) {
+            this.flakeCount = 120;
+        } else {
+            this.flakeCount = 60;
+        }
     }
 
     private static EVENTS: DateEvent[] = [
@@ -82,6 +88,11 @@ export class EventService {
     }
 
     private loadFlakeEvent() {
+
+        if (this.windowWidth() < 1000) {
+            this.flakeCount = 60;
+        }
+
         this.flakeImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EventService.FLAKE_SVG)}`;
         for (let i = 0; i < this.flakeCount; i++) {
             this.flakes.push(this.createFlake(true));
