@@ -11,6 +11,7 @@ Plugins are written in Lua (via [mlua](https://github.com/mlua-rs/mlua)). Each p
 - [Plugin table](#plugin-table)
 - [Hooks](#hooks)
 - [Globals and API](#globals-and-api)
+- [Plugin events](#plugin-events-backend--frontend)
 - [Persistent storage](#persistent-storage)
 - [Static assets](#static-assets)
 - [Enable / disable a plugin](#enable--disable-a-plugin)
@@ -114,11 +115,13 @@ Passed to `on_client_connect` / `on_client_disconnect`, and returned by `router:
 | `is_force_muted` / `is_force_deafened` | `boolean` | State enforced by the server/a plugin. |
 | `is_connected` | `boolean` | Whether the client is still connected. |
 
-Methods:
+Methods (they raise a Lua error if the client is already disconnected):
 
 | Method | Description |
 | --- | --- |
 | `client:set_force_muted(value)` | Force-mute (`true`) or unmute (`false`) the client. |
+| `client:set_force_deafened(value)` | Force-deafen (`true`) or undeafen (`false`) the client. |
+| `client:send_plugin_event(value)` | Sends a [plugin event](#plugin-events-backend--frontend) to this client only. |
 | `client:disconnect()` | Kick the client. |
 
 ## Globals and API
@@ -133,6 +136,35 @@ Each plugin gets these globals:
 | `store:load(key)` | Returns the table saved under `key`, or `nil`. |
 | `print(...)` | Writes to the server logs, prefixed with `P[<name>]`. |
 | `sleep(seconds)` | Asynchronous sleep, `0` to `60` seconds. Does not block other plugins. |
+
+## Plugin events (backend → frontend)
+
+A plugin can push arbitrary data to a client's frontend with `client:send_plugin_event(value)`. `value` can be any
+JSON-compatible Lua value (table, string, number, boolean). The client receives this WebSocket message:
+
+```json
+{
+  "kind": "plugin_event",
+  "data": {
+    "plugin": "MyPlugin",
+    "content": { "any": "json" }
+  },
+  "transaction_uuid": "..."
+}
+```
+
+- `plugin` is filled in by the server with the plugin's `name`; a plugin cannot send events in the name of another one. The frontend uses it to route the event to the right plugin code.
+- `content` is the converted `value`, with no schema enforced: agree on a format with your frontend code (e.g. `{ event = "poll_started", ... }`).
+- The event goes to **one client**. To reach everybody, loop over `router:get_clients()`.
+- Lua tables are converted to JSON objects or arrays; functions and userdata cannot be sent and raise an error.
+
+```lua
+function plugin.on_client_connect(client)
+    client:send_plugin_event({ event = "welcome", motd = "Hello!" })
+end
+```
+
+> The frontend → backend direction (a client sending events to a plugin, and the matching hook) is not available yet.
 
 ## Persistent storage
 

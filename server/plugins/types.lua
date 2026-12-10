@@ -30,6 +30,7 @@ local Client = {}
 function Client:set_force_muted(value) end
 ---@param value boolean
 function Client:set_force_deafened(value) end
+---@param value any JSON-compatible value, delivered to this client's frontend as a `plugin_event`
 function Client:send_plugin_event(value) end
 function Client:disconnect() end
 
