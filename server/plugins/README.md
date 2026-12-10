@@ -138,6 +138,7 @@ Each plugin gets these globals:
 | `store:load(key)` | Returns the table saved under `key`, or `nil`. |
 | `print(...)` | Writes to the server logs, prefixed with `P[<name>]`. |
 | `sleep(seconds)` | Asynchronous sleep, `0` to `60` seconds. Does not block other plugins. |
+| `spawn(fn)` | Runs the Lua function `fn` in the background and returns immediately. Use it for long-running loops (see [Execution model](#execution-model-and-limits)). Errors are logged as `P[<name>] Error in spawn : ...`. |
 
 ## Plugin events (backend → frontend)
 
@@ -266,7 +267,9 @@ Rename the folder and restart the server to toggle it. Plugins are never hot-rel
 - Every plugin runs in its **own Lua state**: globals and variables are not shared between plugins.
 - Each Lua state is limited to **150 MB** of memory.
 - `sleep` accepts at most 60 seconds per call.
-- Hooks are asynchronous: you can call `sleep` inside them without freezing the server.
+- Hooks are asynchronous, but **`on_message` is awaited by the server** before the message is delivered: a long `sleep` there delays the author's own messages. `on_client_connect`, `on_client_disconnect` and `on_plugin_event` run in the background and can sleep freely.
+- To run something long from `on_message` (e.g. a game started by a chat command), call `spawn(function() ... end)` and return right away. A spawned function keeps running until it returns: nothing cancels it, so check your own "still running" flag in loops.
+- Everything running in the same plugin shares one Lua state: tasks interleave only at asynchronous calls (`sleep`, `client:send_message`, `client:set_force_muted`, `router:get_clients`...), never in the middle of plain Lua code.
 - `on_enable` is synchronous and runs while the server starts; keep it short (no `sleep`).
 - Plugins are not sandboxed (see the security note at the top).
 

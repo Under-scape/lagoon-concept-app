@@ -1,11 +1,13 @@
 use std::time::Duration;
 
 use colorama::Colored;
-use mlua::{Lua, Result, Value, Variadic};
+use mlua::{Function, Lua, Result, Value, Variadic};
 
-use crate::utils::logger::log_info;
+use crate::utils::logger::{log_error, log_info};
 
 pub fn store_lua_function(lua: &Lua, prefix: String) -> Result<()> {
+
+    let plugin_name = prefix.clone();
     let print = lua.create_function(move |_, args: Variadic<Value>| {
         let msg = args
             .iter()
@@ -13,7 +15,7 @@ pub fn store_lua_function(lua: &Lua, prefix: String) -> Result<()> {
             .collect::<Vec<_>>()
             .join("\t");
 
-        log_info(&format!("P[{prefix}] {msg}").color("cyan"));
+        log_info(&format!("P[{plugin_name}] {msg}").color("cyan"));
         Ok(())
     })?;
 
@@ -28,6 +30,19 @@ pub fn store_lua_function(lua: &Lua, prefix: String) -> Result<()> {
     })?;
 
     lua.globals().set("sleep", sleep)?;
+
+    let plugin_name = prefix.clone();
+    let spawn = lua.create_function(move |_, f: Function| {
+        let plugin_name = plugin_name.clone();
+        tokio::spawn(async move {
+            if let Err(e) = f.call_async::<()>(()).await {
+                log_error(&format!("P[{plugin_name}] Error in spawn : {e}"));
+            }
+        });
+        Ok(())
+    })?;
+
+    lua.globals().set("spawn", spawn)?;
 
     Ok(())
 }

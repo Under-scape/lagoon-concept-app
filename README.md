@@ -195,6 +195,10 @@ sequenceDiagram
     Front-->Server: Audio, video, screen sharing (WebRTC)
 ```
 
+## 🤖 Use of AI
+
+AI was used mainly as a helper: to write documentation and annotations (such as the plugin docs and the type definitions), and for guidance when we really didn't know how to do something. It was not used to write the majority of the code, which is written by hand.
+
 ## 🤝 Contributing
 
 Contributing couldn't be easier:
