@@ -20,7 +20,7 @@ pub struct Plugin {
 }
 
 impl Plugin {
-    pub fn new(folder: String, router: LagoonRouter, store: Store) -> Result<Self> {
+    pub fn new(folder: String, router: LagoonRouter) -> Result<Self> {
         let lua = Lua::new();
         let meta: Table = lua
             .load(Path::new(&format!("plugins/{folder}/plugin.lua")))
@@ -28,10 +28,11 @@ impl Plugin {
             .map_err(|_| {
                 mlua::Error::runtime(format!("Unable to read the '{folder}' plugin folder."))
             })?;
-
+            
         let name: String = meta
             .get("name")
             .map_err(|_| mlua::Error::runtime(format!("Plugin '{folder}' must contain a name!")))?;
+        let store = Store::new(&name);
         let version: String = meta.get("version").map_err(|_| {
             mlua::Error::runtime(format!("Plugin '{folder}' must contain a version!"))
         })?;

@@ -1,19 +1,17 @@
 use mlua::{Function, Result};
 
 use crate::{
-    mediasoup::router::LagoonRouter, plugins::{plugin::Plugin, store::Store}, utils::logger::{log_error, log_info}, ws::client::Client,
+    mediasoup::router::LagoonRouter, plugins::{plugin::Plugin}, utils::logger::{log_error, log_info}, ws::client::Client,
 };
 use std::{fs, sync::Arc};
 
 #[derive(Clone, Debug)]
 pub struct PluginManager {
     pub plugins: Arc<Vec<Plugin>>,
-    pub store: Arc<Store>
 }
 
 impl PluginManager {
     pub fn new(router: LagoonRouter) -> Self {
-        let store = Store::new();
         let mut plugins = Vec::new();
         let plugins_folder = fs::read_dir("plugins/");
 
@@ -27,7 +25,7 @@ impl PluginManager {
                             continue;
                         }
                         if !dir.starts_with("$") {
-                            match Plugin::new(dir, router.clone(), store.clone()) {
+                            match Plugin::new(dir, router.clone()) {
                                 Ok(plugin) => {
                                     plugins.push(plugin);
                                 }
@@ -46,8 +44,7 @@ impl PluginManager {
         log_info("Plugins have finished loading!");
 
         Self {
-            plugins: Arc::new(plugins),
-            store: Arc::new(store)
+            plugins: Arc::new(plugins)
         }
     }
 

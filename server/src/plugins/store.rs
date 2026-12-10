@@ -11,13 +11,13 @@ use crate::utils::logger::{log_error, log_info};
 pub struct Store {}
 
 impl Store {
-    pub fn new() -> Self {
+    pub fn new(plugin_name: &str) -> Self {
         if let Ok(true) = fs::exists("plugins/.data") {
-            log_info("Storage folder for plugins found.");
+            log_info(&format!("Store for the plugin '{plugin_name}' created !"));
         } else if let Ok(_) = fs::create_dir_all("plugins/.data") {
-            log_info("Create a storage folder for the plugins!");
+            log_info(&format!("Create a storage folder for the plugin '{plugin_name}'!"));
         } else {
-            log_error("Unable to read or create the storage folder for the plugins. (plugins/.data)");
+            log_error(&format!("Unable to read or create the storage folder for the plugin '{plugin_name}'. (plugins/.data/{plugin_name})"));
         }
         Self {}
     }
