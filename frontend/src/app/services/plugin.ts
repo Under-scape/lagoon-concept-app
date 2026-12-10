@@ -2,10 +2,12 @@ import { inject, isDevMode, Service } from "@angular/core";
 import { v4 as uuidv4 } from 'uuid';
 import { Api } from "./api";
 import { Plugin } from "../../type";
+import { ModalService } from "./modal";
 
 @Service()
 export class PluginService {
     private api = inject(Api);
+    private modalService = inject(ModalService);
 
     private plugins: Plugin[] = [];
 
@@ -22,6 +24,12 @@ export class PluginService {
                 } catch (error) {
                     throw new Error("Unable to send the event plugin.");
                 }
+            }
+            plugin.Plugin.sendModal = (title, modal) => {
+                this.modalService.sendModal(title, modal);
+            }
+            plugin.Plugin.closeModal = () => {
+                this.modalService.closeModal();
             }
 
             if (plugin.Plugin.onEnable) {

@@ -38,7 +38,7 @@ use crate::{
     },
 };
 
-const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+const IDLE_TIMEOUT: Duration = Duration::from_secs(90);
 
 #[derive(Getters, Clone, Debug)]
 #[getset(get = "pub")]
@@ -161,6 +161,10 @@ impl Client {
                                     let uuid = req.transaction_uuid;
 
                                     let breakable = match req.kind {
+                                        WsRequestKind::Ping {} => {
+                                            self.send(WsResponse { kind: WsResponseKind::Pong {}, transaction_uuid: uuid.clone() });
+                                            false
+                                        }
                                         WsRequestKind::Auth { jwt } => {
                                             let session = decode_jwt(self.config.clone(), jwt);
                                             if let Some(session) = session
@@ -576,8 +580,6 @@ impl Client {
                                         break;
                                     }
                                 }
-                            } else {
-                                break;
                             }
                         }
                         Err(_) => break,

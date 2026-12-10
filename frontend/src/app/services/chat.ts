@@ -1,6 +1,5 @@
 import { inject, isDevMode, Service, signal } from "@angular/core";
 import { Api } from "./api";
-import { LagoonService } from "./lagoon";
 
 type Message = {
     content: string;

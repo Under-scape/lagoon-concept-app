@@ -4,6 +4,8 @@ import { LagoonService } from '../../../../services/lagoon';
 import { EventService } from '../../../../services/event';
 import { Api } from '../../../../services/api';
 import { ChatService } from '../../../../services/chat';
+import { ModalService } from '../../../../services/modal';
+import { ModalButton, ModalButtonSection, ModalInput } from '../../../../../type';
 
 @Component({
     imports: [],
@@ -16,6 +18,7 @@ export class ViewComponent {
     public lagoonService = inject(LagoonService);
     public eventService = inject(EventService);
     public chatService = inject(ChatService);
+    public modalService = inject(ModalService);
     public api = inject(Api);
 
     public copied = signal(false);

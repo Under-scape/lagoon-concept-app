@@ -4,6 +4,7 @@ import { LagoonService } from '../../../../services/lagoon';
 import { EventService } from '../../../../services/event';
 import { ChatService } from '../../../../services/chat';
 import { Api } from '../../../../services/api';
+import { ModalService } from '../../../../services/modal';
 
 @Component({
     imports: [],
@@ -20,6 +21,7 @@ export class ViewComponent {
     public lagoonService = inject(LagoonService);
     public eventService = inject(EventService);
     public chatService = inject(ChatService);
+    public modalService = inject(ModalService);
     public api = inject(Api);
 
     public copied = signal(false);
@@ -72,6 +74,4 @@ export class ViewComponent {
             this.messageInput.set('');
         }
     }
-
-
 }

@@ -20,7 +20,7 @@
 
                     </button>
                     @if (api.user().is_admin) {
-                    <button class="settings info-bulle" data-info-bulle="Settings"
+                    <button (click)="modalService.displayRoomSettings()" class="settings info-bulle" data-info-bulle="Settings"
                         (mouseenter)="audioService.playSoundHz(120)">
 
                         <svg width="21" height="22" viewBox="0 0 21 22" fill="none" xmlns="http://www.w3.org/2000/svg">

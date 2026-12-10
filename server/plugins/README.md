@@ -12,6 +12,7 @@ Plugins are written in Lua (via [mlua](https://github.com/mlua-rs/mlua)). Each p
 - [Hooks](#hooks)
 - [Globals and API](#globals-and-api)
 - [Client script](#client-script-frontend-injection)
+- [Modals](#modals-client-script)
 - [Plugin events](#plugin-events-backend--frontend) ([frontend → backend](#plugin-events-frontend--backend))
 - [Persistent storage](#persistent-storage)
 - [Static assets](#static-assets)
@@ -168,6 +169,8 @@ local plugin = {
 | `onEnable()` | no | Called once, right after loading and after `sendPluginEvent` is injected. |
 | `onPluginEvent(content)` | no | Called for each event the plugin sends to this client. `content` is the value given to `send_plugin_event`. |
 | `sendPluginEvent(content)` | injected | Sends `content` to the plugin's `on_plugin_event` hook. Do not implement it; it throws if the WebSocket is unusable. |
+| `sendModal(title, modal)` | injected | Displays a [modal](#modals-client-script) to the user. Do not implement it. |
+| `closeModal()` | injected | Closes the modal currently displayed. Do not implement it. |
 
 ```js
 /** @type {import('../../type').Plugin} */
@@ -187,6 +190,49 @@ export const Plugin = {
 - In `plugins/type.d.ts`, the `Plugin` interface gives you typing and autocompletion (`@type` as above).
 - The script is loaded once per page load; changes require a page refresh (and a server restart for the Lua side).
 - A script that fails to load is not isolated yet: it can break the plugin initialization for the whole page. Test it before deploying.
+
+## Modals (client script)
+
+A client script can display a modal with `this.sendModal(title, modal)` and close it with `this.closeModal()` (both injected by the host, like `sendPluginEvent`). Calling `sendModal` again replaces the modal currently displayed.
+
+A `Modal` has these fields (types are declared in [`type.d.ts`](./type.d.ts)):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `compo` | `(ModalButton \| ModalInput \| ModalButtonSection \| ModalText)[]` | Elements displayed from top to bottom. |
+| `submit_label` | `string` | Optional. Text of the submit button. Defaults to "Submit". |
+| `on_submit` | `() => void` | Optional. Called when the user submits the modal. |
+
+Element types:
+
+| Type | Shape | Description |
+| --- | --- | --- |
+| `ModalButton` | `{ type: 'button', title, on_click? }` | A button. `on_click(event)` is called on click. |
+| `ModalInput` | `{ type: 'input', label?, input_type?, placeholder?, value?, on_change? }` | A text field. `input_type` is `'text'` (default), `'password'` or `'email'`. `on_change(event)` is called on each change; `event.target` is the input element (`event.target.value`). |
+| `ModalButtonSection` | `{ type: 'button_section', content: ModalButton[] }` | Buttons displayed side by side on one row. |
+| `ModalText` | `{ type: 'text', content: string }` | A plain text paragraph. |
+
+```js
+/** @type {import('../../type').Plugin} */
+export const Plugin = {
+    identifier: "MyPlugin",
+    onEnable() {
+        let name = "";
+        this.sendModal("Welcome", {
+            submit_label: "Send",
+            on_submit: () => this.sendPluginEvent({ event: "name", name }),
+            compo: [
+                { type: "text", content: "Please enter your name." },
+                { type: "input", label: "Name", placeholder: "Your name", on_change: (e) => (name = e.target.value) },
+                { type: "button", title: "Say hi", on_click: () => console.log("hi") },
+                { type: "button_section", content: [{ type: "button", title: "Yes" }, { type: "button", title: "No" }] }, // one row of two buttons
+            ],
+        });
+    },
+};
+```
+
+- Callbacks run in the client's browser, so validate anything you forward to the backend with `sendPluginEvent` in `on_plugin_event`.
 
 ## Plugin events (backend → frontend)
 

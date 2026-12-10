@@ -66,6 +66,7 @@ pub enum WsResponseKind {
         plugin: String,
         content: Value,
     },
+    Pong {}
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -112,6 +113,7 @@ pub enum WsRequestKind {
         plugin: String,
         content: Value,
     },
+    Ping {}
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
