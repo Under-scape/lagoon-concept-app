@@ -31,6 +31,7 @@ pub struct Config {
     channel_name: String,
     protocol_mode: String,
     max_connected: usize,
+    enable_invite_account: bool,
 
     yaml_config: YamlConfig,
 }
@@ -45,6 +46,11 @@ impl Config {
 
         let api_port = var("API_PORT").unwrap_or(String::from("3030"));
         let api_port: u16 = api_port.parse().unwrap_or(3030);
+
+        let enable_invite_account = match var("ENABLE_INVITE_ACCOUNT") {
+            Ok(v) => v == "true".to_string(),
+            Err(_) => false
+        };
 
         let max_connected = var("MAX_CONNECTED").unwrap_or(String::from("5"));
         let max_connected: usize = max_connected.parse().unwrap_or(5);
@@ -75,7 +81,7 @@ impl Config {
                 process::exit(1);
             }
         };
-
+        
         log_info("Configuration loaded !");
 
         Self {
@@ -86,6 +92,7 @@ impl Config {
             channel_name,
             protocol_mode,
             max_connected,
+            enable_invite_account,
 
             yaml_config,
         }

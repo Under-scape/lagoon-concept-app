@@ -1,4 +1,6 @@
 use getset::Getters;
+use hmac::{Hmac, KeyInit, Mac};
+use sha2::Sha256;
 use jiff::{Timestamp, ToSpan};
 use jsonwebtoken::EncodingKey;
 use serde::{Deserialize, Serialize};
@@ -11,6 +13,7 @@ use crate::utils::config::Config;
 struct LoginBody {
     id: String,
     password: String,
+    is_invite: Option<bool>
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Getters)]
@@ -21,6 +24,17 @@ pub struct SessionJwt {
     avatar: String,
     is_admin: bool,
     exp: i64,
+}
+
+type HmacSha256 = Hmac<Sha256>;
+
+fn public_id(server_key: &[u8], login: &str, password: &str) -> String {
+    let mut mac = HmacSha256::new_from_slice(server_key).expect("clé valide");
+    mac.update(login.as_bytes());
+    mac.update(b"\0");
+    mac.update(password.as_bytes());
+    let tag = mac.finalize().into_bytes();
+    tag[..16].iter().map(|b| format!("{:02x}", b)).collect()
 }
 
 pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
@@ -51,6 +65,24 @@ pub fn route(config: Config) -> impl Filter<Extract = (impl Reply,), Error = Rej
                     exp,
                 };
                 let jwt = jsonwebtoken::encode(
+                    &jsonwebtoken::Header::default(),
+                    &session,
+                    &EncodingKey::from_secret(config.hash_salt().as_ref()).unwrap(),
+                )
+                .unwrap();
+                let reply = warp::reply::json(&json!({"status": 200, "data": {"jwt": jwt}}));
+                warp::reply::with_status(reply, warp::http::StatusCode::OK)
+            } else if *config.enable_invite_account() && body.is_invite.unwrap_or(false) {
+
+                let exp = Timestamp::now().checked_add(24.hour()).unwrap().as_second();
+                let session = SessionJwt {
+                    id: public_id(&config.hash_salt().clone().into_bytes(), &body.id, &body.password),
+                    avatar: "/assets/default_profile_picture.png".to_string(),
+                    display_name: body.id,
+                    is_admin: false,
+                    exp
+                };
+                 let jwt = jsonwebtoken::encode(
                     &jsonwebtoken::Header::default(),
                     &session,
                     &EncodingKey::from_secret(config.hash_salt().as_ref()).unwrap(),
