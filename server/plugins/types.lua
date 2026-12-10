@@ -33,6 +33,7 @@ function Client:disconnect() end
 
 ---@class Plugin
 ---@field name string
+---@field description? string
 ---@field version string
 ---@field author string
 ---@field on_enable? fun()

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use getset::Getters;
-use mlua::{Function, Lua, LuaOptions, Result, StdLib, Table};
+use mlua::{Function, Lua, Result, Table};
 
 use crate::{
     mediasoup::router::LagoonRouter,
@@ -25,6 +25,7 @@ pub struct Plugin {
     name: String,
     version: String,
     author: String,
+    description: Option<String>,
     lua: Lua,
     meta: Table,
     folder: String,
@@ -33,28 +34,7 @@ pub struct Plugin {
 
 impl Plugin {
     pub fn new(folder: String, router: LagoonRouter) -> Result<Self> {
-        let lua = Lua::new_with(
-            StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8 | StdLib::OS,
-            LuaOptions::default(),
-        )?;
-
-        let os: Table = lua.globals().get("os")?;
-        for name in [
-            "execute",
-            "remove",
-            "rename",
-            "exit",
-            "getenv",
-            "tmpname",
-            "setlocale",
-        ] {
-            os.set(name, mlua::Nil)?;
-        }
-
-        let globals = lua.globals();
-        for name in ["dofile", "loadfile", "load"] {
-            globals.set(name, mlua::Nil)?;
-        }
+        let lua = Lua::new();
         lua.set_memory_limit(MAX_PLUGIN_MEMORY)?;
 
         let meta: Table = lua
@@ -67,6 +47,8 @@ impl Plugin {
         let name: String = meta
             .get("name")
             .map_err(|_| mlua::Error::runtime(format!("Plugin '{folder}' must contain a name!")))?;
+
+        let description: Option<String> = meta.get("description")?;
 
         if !is_valid_plugin_name(&name) {
             return Err(mlua::Error::runtime(format!(
@@ -100,6 +82,7 @@ impl Plugin {
         ));
         return Ok(Self {
             name: name,
+            description,
             folder,
             version: version,
             author: author,

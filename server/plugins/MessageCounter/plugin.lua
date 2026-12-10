@@ -2,7 +2,8 @@
 local plugin = {
     name = "MessageCounter",
     version = "0.0.1",
-    author = "TheDreWen"
+    author = "TheDreWen",
+    description = "Counts the messages sent by each person."
 }
 
 function plugin.on_enable()
