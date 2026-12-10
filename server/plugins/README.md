@@ -11,6 +11,7 @@ Plugins are written in Lua (via [mlua](https://github.com/mlua-rs/mlua)). Each p
 - [Plugin table](#plugin-table)
 - [Hooks](#hooks)
 - [Globals and API](#globals-and-api)
+- [Client script](#client-script-frontend-injection)
 - [Plugin events](#plugin-events-backend--frontend) ([frontend → backend](#plugin-events-frontend--backend))
 - [Persistent storage](#persistent-storage)
 - [Static assets](#static-assets)
@@ -67,6 +68,7 @@ Folders starting with `.` are ignored.
 | `description` | `string` | no | Short description of what the plugin does. |
 | `display_name` | `string` | no | Name shown for the messages the plugin sends. |
 | `display_avatar` | `string` | no | File name inside `static/`, shown as the avatar of the plugin's messages. |
+| `client_script` | `string` | no | File name inside `static/` of an ES module the frontend loads for every client (e.g. `"index.js"`). See [Client script](#client-script-frontend-injection). |
 
 A plugin that misses a required field, has an invalid `name` or fails to load is skipped, and the error is written in the server logs. Other plugins are not affected.
 
@@ -139,6 +141,52 @@ Each plugin gets these globals. `router`, `print`, `sleep` and `spawn` are avail
 | `print(...)` | Writes to the server logs, prefixed with `P[<name>]`. |
 | `sleep(seconds)` | Asynchronous sleep, `0` to `60` seconds. Does not block other plugins. |
 | `spawn(fn)` | Runs the Lua function `fn` in the background and returns immediately. Use it for long-running loops (see [Execution model](#execution-model-and-limits)). Errors are logged as `P[<name>] Error in spawn : ...`. |
+
+## Client script (frontend injection)
+
+A plugin can run code in every client's browser by declaring `client_script` in its plugin table:
+
+```lua
+local plugin = {
+    name = "MyPlugin",
+    version = "1.0.0",
+    author = "me",
+    client_script = "index.js", -- plugins/MyPlugin/static/index.js
+}
+```
+
+**How it works**
+
+1. The room API (`GET /api/room`) lists each plugin with its `client_script` (`null` if none).
+2. Once the WebSocket is open, the frontend `import()`s `/plugins/<name>/<client_script>` as an ES module, for every plugin that declares one.
+3. The module must `export const Plugin`, an object with the contract below. The host injects `sendPluginEvent`, then calls `onEnable()`.
+4. From then on, [`client:send_plugin_event`](#plugin-events-backend--frontend) calls reach `onPluginEvent`, and `sendPluginEvent` reaches the Lua `on_plugin_event` hook ([frontend → backend](#plugin-events-frontend--backend)).
+
+| Member | Required | Description |
+| --- | --- | --- |
+| `identifier` | yes | Must equal the plugin `name`. Events are routed to the script by this value. |
+| `onEnable()` | no | Called once, right after loading and after `sendPluginEvent` is injected. |
+| `onPluginEvent(content)` | no | Called for each event the plugin sends to this client. `content` is the value given to `send_plugin_event`. |
+| `sendPluginEvent(content)` | injected | Sends `content` to the plugin's `on_plugin_event` hook. Do not implement it; it throws if the WebSocket is unusable. |
+
+```js
+/** @type {import('../../type').Plugin} */
+export const Plugin = {
+    identifier: "MyPlugin",
+    onEnable() {
+        console.log("MyPlugin loaded");
+    },
+    onPluginEvent(content) {
+        if (content.event === "ping") this.sendPluginEvent({ event: "pong" });
+    },
+};
+```
+
+- The script file is served from `static/`, so it is **public** like any other static asset.
+- **Security:** the script runs in every client's page with the full privileges of the frontend (session, DOM, cookies, the WebSocket). Only ship code you trust and never load third-party scripts you do not control.
+- In `plugins/type.d.ts`, the `Plugin` interface gives you typing and autocompletion (`@type` as above).
+- The script is loaded once per page load; changes require a page refresh (and a server restart for the Lua side).
+- A script that fails to load is not isolated yet: it can break the plugin initialization for the whole page. Test it before deploying.
 
 ## Plugin events (backend → frontend)
 
@@ -278,6 +326,8 @@ Rename the folder and restart the server to toggle it. Plugins are never hot-rel
 [`types.lua`](./types.lua) declares every type and global above, and `.luarc.json` already points the
 [Lua language server](https://luals.github.io/) to it. Annotate your plugin with `---@type Plugin` to get
 autocompletion and diagnostics for hooks, `router`, `store`, `Client` and `Message`.
+
+For [client scripts](#client-script-frontend-injection), [`type.d.ts`](./type.d.ts) declares the `Plugin` interface the module must export.
 
 ## Examples
 

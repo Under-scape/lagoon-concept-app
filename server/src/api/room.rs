@@ -7,12 +7,15 @@ use crate::{
     plugins::manager::PluginManager, utils::config::Config, ws::states::ClientState,
 };
 
+/// Public plugin info sent to the frontend.
 #[derive(Serialize, Debug)]
 struct Plugin {
     name: String,
     version: String,
     author: String,
     description: Option<String>,
+    /// File name in the plugin's `static/` folder; the frontend imports it from `/plugins/<name>/<client_script>`.
+    client_script: Option<String>,
 }
 
 #[derive(Serialize, Debug)]
@@ -53,7 +56,8 @@ pub fn route(
                                     name: p.name().clone(),
                                     author: p.author().clone(),
                                     description: p.description().clone(),
-                                    version: p.version().clone()
+                                    version: p.version().clone(),
+                                    client_script: p.client_script().clone(),
                                 });
                             }
                             

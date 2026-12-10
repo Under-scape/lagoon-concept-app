@@ -10,6 +10,7 @@ import { Api, ClientState } from './api';
 import hark from "hark";
 import { VideoService } from './video';
 import { ChatService } from './chat';
+import { PluginService } from './plugin';
 
 type Client = {
     uuid: string,
@@ -44,6 +45,7 @@ export class LagoonService {
     private readonly cookieService = inject(CookieService);
     private readonly videoService = inject(VideoService);
     private readonly chatService = inject(ChatService);
+    private readonly pluginEvent = inject(PluginService);
     private readonly api = inject(Api);
 
     // Internal
@@ -102,6 +104,9 @@ export class LagoonService {
                 this.pingInterval = setInterval(() => {
                     this.send('ping', {});
                 }, 20000);
+
+                
+                await this.pluginEvent.init(this.ws);
                 res(true);
             }
 
@@ -176,6 +181,8 @@ export class LagoonService {
                     }
                 } else if (data.kind == 'message') {
                     this.chatService.addMessage(data.data);
+                } else if (data.kind == 'plugin_event') {
+                    this.pluginEvent.on_plugin_event(data.data.plugin, data.data.content);
                 }
             }
         });

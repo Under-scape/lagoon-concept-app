@@ -26,6 +26,8 @@ pub struct Plugin {
     version: String,
     author: String,
     description: Option<String>,
+    /// `client_script` from the plugin's meta table: ES module loaded by the frontend (see `plugins::route`).
+    client_script: Option<String>,
     lua: Lua,
     meta: Table,
     folder: String,
@@ -51,6 +53,7 @@ impl Plugin {
             .map_err(|_| mlua::Error::runtime(format!("Plugin '{folder}' must contain a name!")))?;
 
         let description: Option<String> = meta.get("description")?;
+        let client_script: Option<String> = meta.get("client_script")?;
 
         if !is_valid_plugin_name(&name) {
             return Err(mlua::Error::runtime(format!(
@@ -84,6 +87,7 @@ impl Plugin {
             name: name,
             description,
             folder,
+            client_script,
             version: version,
             author: author,
             lua,

@@ -1,0 +1,38 @@
+import { inject, isDevMode, Service } from "@angular/core";
+import { v4 as uuidv4 } from 'uuid';
+import { Api } from "./api";
+import { Plugin } from "../../type";
+
+@Service()
+export class PluginService {
+    private api = inject(Api);
+
+    private plugins: Plugin[] = [];
+
+    async init(ws: WebSocket) {
+
+        await Promise.all(this.api.room().plugins.filter((p) => p.client_script).map(async (p) => {
+            const plugin: { Plugin: Plugin } = await import(/* @vite-ignore */ (isDevMode() ? 'http://localhost:3030' : '') + `/plugins/${p.name}/${p.client_script}`);
+            plugin.Plugin.sendPluginEvent = (content) => {
+                try {
+                    let uuid = uuidv4()
+                    ws.send(JSON.stringify({ kind: 'plugin_event', data: { plugin: p.name, content }, transaction_uuid: uuid }));
+                } catch (error) {
+                    throw new Error("Unable to send the event plugin.");
+                }
+            }
+
+            if (plugin.Plugin.onEnable) {
+                plugin.Plugin.onEnable();
+            }
+            this.plugins.push(plugin.Plugin);
+        }));
+    }
+    
+    on_plugin_event(plugin: string, content: any) {
+        this.plugins.filter((p) => p.identifier == plugin && p.onPluginEvent).forEach((v) => {
+            // @ts-expect-error
+            v.onPluginEvent(content);
+        })
+    }
+}

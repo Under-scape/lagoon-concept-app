@@ -92,6 +92,10 @@ function Client:disconnect() end
 ---@field description? string Short description of what the plugin does.
 ---@field display_name? string Name shown for the messages the plugin sends (defaults to `name`).
 ---@field display_avatar? string File name inside the plugin's `static/` folder, shown as the avatar of its messages.
+---@field client_script? string File name (inside the plugin's `static/` folder) of an ES module the frontend loads for
+---every client in the room, e.g. `"index.js"`. It is served at `/plugins/<name>/<client_script>`, must
+---`export const Plugin` (see `type.d.ts`) and runs with the full privileges of the frontend: ship only code you trust.
+---Talk to it with `Client:send_plugin_event`; its events come back through `on_plugin_event`.
 ---@field folder? string Name of the plugin's folder. Filled in by the server, read-only.
 ---
 ---Called once, right after the plugin is loaded. Synchronous: keep it short, do not `sleep`.
