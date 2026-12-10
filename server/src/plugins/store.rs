@@ -35,6 +35,9 @@ impl Store {
     }
 
     pub fn load(&self, plugin_name: String, key: String) -> mlua::Result<Option<Value>> {
+        if let Ok(false) = fs::exists(format!("plugins/.data/{plugin_name}.json")) {
+            return Ok(None);
+        }
         let string = fs::read_to_string(format!("plugins/.data/{plugin_name}.json"))?;
         let map = serde_json::from_str::<serde_json::Map<String, Value>>(&string.to_string()).map_err(|_| mlua::Error::runtime(format!("The plugin data is invalid!")))?;
         let v = map.get(&key).cloned();

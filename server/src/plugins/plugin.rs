@@ -43,15 +43,15 @@ impl Plugin {
         lua.globals().set("router", router.clone())?;
         lua.globals().set("store", store)?;
         store_lua_function(&lua, name.clone())?;
+        meta.set("folder", folder.clone())?;
+        lua.set_named_registry_value("plugin", meta.clone())?;
+
         let on_enable: Result<Function> = meta.get("on_enable");
         if let Ok(on_enable) = on_enable {
             if let Err(e) = on_enable.call::<()>(()) {
                 log_error(&format!("P[{folder}] Error in on_enable : {e}"));
             }
         }
-
-        meta.set("folder", folder.clone())?;
-        lua.set_named_registry_value("plugin", meta.clone())?;
 
         log_info(&format!(
             "Plugin '{}', created at by '{}', version '{}' loaded !",
