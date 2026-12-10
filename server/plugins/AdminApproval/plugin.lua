@@ -21,7 +21,7 @@ function plugin.on_message(message)
             router:send_message(user.id .. " approved !")
             return true
         else
-            router:send_message("Client not found !")
+            router:send_message("Client not found ! https://internal/plugins/AdminApproval/icon.gif")
             return true
         end
     elseif message.author_is_admin and string.sub(message.content, 0, 8) == '!refuse ' then

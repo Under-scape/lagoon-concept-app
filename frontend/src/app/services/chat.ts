@@ -1,4 +1,4 @@
-import { inject, Service, signal } from "@angular/core";
+import { inject, isDevMode, Service, signal } from "@angular/core";
 import { Api } from "./api";
 import { LagoonService } from "./lagoon";
 
@@ -40,9 +40,9 @@ export class ChatService {
             const url = m[0].slice(0, m[0].length - trailing.length);
 
             html += this.escape(text.slice(last, start));
-            html += this.isImageUrl(url)
+            html += this.isLocalUrl(url) ? `<img  src="${url.replace('https://internal', (isDevMode() ? 'http://localhost:3030' : ''))}"  alt="" class="chat-img">`
+                : this.isImageUrl(url)
                 ? `<img  src="${this.apiService.api_url}/proxy?url=${encodeURIComponent(url)}"  alt="" class="chat-img">`
-                : this.isLocalUrl(url) ? `<img  src="${url.replace('https://internal', '')}"  alt="" class="chat-img">`
                 : `<a href="${this.escape(url)}" target="_blank" rel="noopener noreferrer">${this.escape(url)}</a>`;
             html += this.escape(trailing);
 
@@ -56,7 +56,7 @@ export class ChatService {
     private isLocalUrl(raw: string): boolean {
         try {
             const u = new URL(raw);
-            return u.protocol === 'https' && u.hostname == 'internal';
+            return u.protocol === 'https:' && u.hostname == 'internal';
         } catch (error) {
             return false;
         }
