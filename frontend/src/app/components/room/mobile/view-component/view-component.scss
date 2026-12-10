@@ -579,6 +579,95 @@
             transition: 300ms left;
             z-index: 2;
         }
+           .div-plugins-container {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 7.5px;
+                flex: 1 0 0;
+                align-self: stretch;
+
+                h4 {
+                    @include text;
+                }
+
+                .div-container-plugins-overflow {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 7.5px;
+                    flex: 1 0 0;
+                    align-self: stretch;
+                    overflow: hidden;
+                    overflow-y: auto;
+
+                    .div-plugin {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: flex-start;
+                        align-self: stretch;
+                        position: relative;
+                        border-radius: 0.781rem;
+                        border: 1px solid var(--color-stroke);
+
+
+                        &:hover {
+                            background: rgba(255, 255, 255, 0.1);
+                            border: 1px solid var(--color-stroke);
+                        }
+
+                        background: rgba(255, 255, 255, 0.05);
+
+                        .div-plugin-container-padding {
+                            display: flex;
+                            padding: 0.781rem;
+                            flex-direction: column;
+                            align-items: flex-start;
+                            gap: 0.781rem;
+                            .plugin-header {
+                                display: flex;
+                                justify-content: center;
+                                align-items: center;
+                                gap: 3.75px;
+                                h5 {
+                                    @include text;
+                                }
+                                h4 {
+                                    color: var(--color-text);
+                                    font-family: Sora;
+                                    font-size: 12px;
+                                    font-style: normal;
+                                    font-weight: 400;
+                                    line-height: normal;
+                                    opacity: 0.5;
+
+                                }
+
+                            }
+                            
+
+                            p {
+                                align-self: stretch;
+                                @include text(0.6, 0.75rem);
+                            }
+                        }
+                        .p-abs-version {
+                            position: absolute;
+                            right: 7.5px;
+                            bottom: 7.5px;
+                            color: var(--color-text);
+                            text-align: right;
+                            font-family: Sora;
+                            font-size: 10px;
+                            font-style: normal;
+                            font-weight: 200;
+                            line-height: normal;
+                            opacity: 0.5;
+
+                        }
+                    }
+                }
+            }
     }
     &.chat {
         gap: 10px;

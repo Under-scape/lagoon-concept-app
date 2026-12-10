@@ -285,7 +285,7 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 1.875rem;
+        gap: 7.5px;
         flex: 1 0 0;
         align-self: stretch;
 
@@ -297,7 +297,7 @@
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 0.625rem;
+            gap: 7.5px;
             flex: 1 0 0;
             align-self: stretch;
             overflow: hidden;
@@ -308,10 +308,14 @@
                 flex-direction: column;
                 align-items: flex-start;
                 align-self: stretch;
+                position: relative;
                 border-radius: 0.781rem;
+                border: 1px solid var(--color-stroke);
+
 
                 &:hover {
                     background: rgba(255, 255, 255, 0.1);
+                    border: 1px solid var(--color-stroke);
                 }
 
                 background: rgba(255, 255, 255, 0.05);
@@ -322,15 +326,46 @@
                     flex-direction: column;
                     align-items: flex-start;
                     gap: 0.781rem;
+                    .plugin-header {
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        gap: 3.75px;
+                        h5 {
+                            @include text;
+                        }
+                        h4 {
+                            color: var(--color-text);
+                            font-family: Sora;
+                            font-size: 12px;
+                            font-style: normal;
+                            font-weight: 400;
+                            line-height: normal;
+                            opacity: 0.5;
 
-                    h5 {
-                        @include text;
+                        }
+
                     }
+                    
 
                     p {
                         align-self: stretch;
                         @include text(0.6, 0.75rem);
                     }
+                }
+                .p-abs-version {
+                    position: absolute;
+                    right: 7.5px;
+                    bottom: 7.5px;
+                    color: var(--color-text);
+                    text-align: right;
+                    font-family: Sora;
+                    font-size: 10px;
+                    font-style: normal;
+                    font-weight: 200;
+                    line-height: normal;
+                    opacity: 0.5;
+
                 }
             }
         }

@@ -10,7 +10,7 @@
                     <p>Lagoon Official #1</p>
                 </div>
                 <div class="div-flex-btn">
-                      <button (mouseenter)="audioService.playSoundHz(80)" (click)="copyLink()"
+                    <button (mouseenter)="audioService.playSoundHz(80)" (click)="copyLink()"
                         [class]="['share', 'info-bulle', copied() && 'active']" data-info-bulle="Share">
                         <svg width="20" height="22" viewBox="0 0 20 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path
@@ -37,60 +37,61 @@
                 </div>
             </div>
             <!-- <p class="p-desc-room">Official general room for lagoon.</p> -->
-             <div class="div-connected-flex">
+            <div class="div-connected-flex">
                 <div class="abs-green-round"></div>
                 <p>{{[...lagoonService.clients().values()].length + 1}}/{{api.room().max_connected}} connected</p>
             </div>
         </div>
     </div>
     @if (lagoonService.hasScreenShare()) {
-        <div class="div-screen-flex">
-            <div class="screen-div-share" id="screen" (click)="lagoonService.toggleFullScreen()"
-                (mouseenter)="audioService.playSoundHz(180)">
-                <video autoplay
-                    [srcObject]="lagoonService.screenShares().get(lagoonService.currentScreenShare())?.stream"></video>
-            </div>
+    <div class="div-screen-flex">
+        <div class="screen-div-share" id="screen" (click)="lagoonService.toggleFullScreen()"
+            (mouseenter)="audioService.playSoundHz(180)">
+            <video autoplay
+                [srcObject]="lagoonService.screenShares().get(lagoonService.currentScreenShare())?.stream"></video>
         </div>
+    </div>
     }
     <div class="div-container-users">
-            @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && lagoonService.isSpeak()) ||
-            lagoonService.selfScreenShare()) {
-            <div
-                [class]="['div-user', (lagoonService.isDeafened() || lagoonService.isForceDeafened()) && 'cant-ear', (lagoonService.isMuted() || lagoonService.isForceMuted() ) && 'muted', (lagoonService.isSpeak() && !lagoonService.isForceMuted()) && 'talk']">
-                <div [class]="['div-profile-picture']" [style]="'background: url('+api.user().avatar+')'"
-                    [id]="'user-icon-'+lagoonService.uuid">
-                    <div class="div-attribut"></div>
+        @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && lagoonService.isSpeak()) ||
+        lagoonService.selfScreenShare()) {
+        <div
+            [class]="['div-user', (lagoonService.isDeafened() || lagoonService.isForceDeafened()) && 'cant-ear', (lagoonService.isMuted() || lagoonService.isForceMuted() ) && 'muted', (lagoonService.isSpeak() && !lagoonService.isForceMuted()) && 'talk']">
+            <div [class]="['div-profile-picture']" [style]="'background: url('+api.user().avatar+')'"
+                [id]="'user-icon-'+lagoonService.uuid">
+                <div class="div-attribut"></div>
 
-                    <div [attr.data-state]="uuidToSingleNumber(lagoonService.uuid)"
-                        [class]="['avatar-frame-deco', eventService.getClass()]"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>{{api.user().display_name}}</h4>
-                    @if (api.user().is_admin) {
-                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                    }
-                </div>
+                <div [attr.data-state]="uuidToSingleNumber(lagoonService.uuid)"
+                    [class]="['avatar-frame-deco', eventService.getClass()]"></div>
             </div>
-            }
-            @for (u of [...lagoonService.clients().values()]; track $index) {
-            @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && u.speak) || u.screen_shared) {
-            <div [class]="['div-user', (u.deafened || u.is_force_deafened) && 'cant-ear', (u.muted || u.is_force_muted) && 'muted', u.speak && 'talk', ]">
-                <div [class]="['div-profile-picture']" id="avatar1" [style]="'background: url('+u.avatar+')'"
-                    [id]="'user-icon-'+u.uuid">
-                    <div class="div-attribut"></div>
-                    <div [attr.data-state]="uuidToSingleNumber(u.uuid)"
-                        [class]="['avatar-frame-deco', eventService.getClass()]"></div>
-                </div>
-                <div class="div-flex-username">
-                    <h4>{{u.display_name}}</h4>
-                    @if (u.is_admin) {
-                    <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
-                    }
-                </div>
+            <div class="div-flex-username">
+                <h4>{{api.user().display_name}}</h4>
+                @if (api.user().is_admin) {
+                <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                }
             </div>
-            }
-            }
         </div>
+        }
+        @for (u of [...lagoonService.clients().values()]; track $index) {
+        @if (!lagoonService.isFullScreen() || (lagoonService.isFullScreen() && u.speak) || u.screen_shared) {
+        <div
+            [class]="['div-user', (u.deafened || u.is_force_deafened) && 'cant-ear', (u.muted || u.is_force_muted) && 'muted', u.speak && 'talk', ]">
+            <div [class]="['div-profile-picture']" id="avatar1" [style]="'background: url('+u.avatar+')'"
+                [id]="'user-icon-'+u.uuid">
+                <div class="div-attribut"></div>
+                <div [attr.data-state]="uuidToSingleNumber(u.uuid)"
+                    [class]="['avatar-frame-deco', eventService.getClass()]"></div>
+            </div>
+            <div class="div-flex-username">
+                <h4>{{u.display_name}}</h4>
+                @if (u.is_admin) {
+                <div class="div-badge-verified info-bulle" data-info-bulle="Verified"></div>
+                }
+            </div>
+        </div>
+        }
+        }
+    </div>
 
 
     <div class="div-flex-btns-bar">
@@ -158,33 +159,53 @@
         <div [class]="'div-section ' + (section() == 2 ? 'active' : '')"></div>
     </div>
 
-    
+
 </div>
 
 <div [class]="'div-sidebar-mobile-container chat ' + (section() == 2 ? 'active' : '')">
-        <div class="div-flex-messages-scroll">
-            @for (msg of chatService.messages(); track $index) {
-            <div class="div-message-flex">
-                <div class="div-flex-container">
-                    <div class="div-profile-picture" [style]="'background: url('+msg.author_avatar+')'"></div>
-                    <div class="div-content-flex">
-                        <h4>{{msg.author_name}}</h4>
-                        <p [style]="msg.author_uuid == 'SYSTEM' ? 'color: red;': ''"[innerHTML]="chatService.toHtml(msg.content)"></p>
-                    </div>
+    <div class="div-flex-messages-scroll">
+        @for (msg of chatService.messages(); track $index) {
+        <div class="div-message-flex">
+            <div class="div-flex-container">
+                <div class="div-profile-picture" [style]="'background: url('+msg.author_avatar+')'"></div>
+                <div class="div-content-flex">
+                    <h4>{{msg.author_name}}</h4>
+                    <p [style]="msg.author_uuid == 'SYSTEM' ? 'color: red;': ''"
+                        [innerHTML]="chatService.toHtml(msg.content)"></p>
                 </div>
+            </div>
+        </div>
+        }
+    </div>
+    <div class="div-flex-input-chat">
+        <input maxlength="255" (keydown)="$event.key == 'Enter' ? sendMessage() : null" type="text"
+            [value]="messageInput()" (input)="updateMessage($event.target.value)" placeholder="Send a message">
+        <button (click)="sendMessage()" class="btn-submit-message"><svg width="22" height="22" viewBox="0 0 22 22"
+                fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 12L1 8L21 1L14 21L10 12ZM21 1L10 12" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+            </svg>
+        </button>
+    </div>
+</div>
+<div [class]="'div-sidebar-mobile-container settings ' + (section() == 0 ? 'active' : '')">
+    <div class="div-plugins-container">
+        <h4>Plugins enable</h4>
+        <div class="div-container-plugins-overflow">
+            @for (plugin of api.room().plugins; track $index) {
+            <div class="div-plugin">
+                <div class="div-plugin-container-padding">
+                    <div class="plugin-header">
+                        <h5>{{plugin.name}}</h5>
+                        <h4>{{plugin.author}}</h4>
+                    </div>
+                    @if (plugin.description) {
+                    <p>{{plugin.description}}</p>
+                    }
+                </div>
+                <p class="p-abs-version">{{plugin.version}}</p>
             </div>
             }
         </div>
-        <div class="div-flex-input-chat">
-            <input maxlength="255" (keydown)="$event.key == 'Enter' ? sendMessage() : null" type="text" [value]="messageInput()" (input)="updateMessage($event.target.value)" placeholder="Send a message">
-            <button (click)="sendMessage()" class="btn-submit-message"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 12L1 8L21 1L14 21L10 12ZM21 1L10 12" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                </svg>
-            </button>
-        </div>
     </div>
-<div [class]="'div-sidebar-mobile-container settings ' + (section() == 0 ? 'active' : '')">
-
 </div>
