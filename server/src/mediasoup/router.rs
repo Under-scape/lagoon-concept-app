@@ -211,7 +211,6 @@ impl UserData for LagoonRouter {
         methods.add_async_method("send_message", async move |lua, this, message: String| {
             let table = lua.named_registry_value::<Table>("plugin")?;
             let plugin_name = table.get::<String>("name")?;
-            let plugin_folder = table.get::<String>("folder")?;
 
             let clients = this.clients.read().await.clone();
             for client in clients.values() {
@@ -228,7 +227,7 @@ impl UserData for LagoonRouter {
                                 } else {
                                     ""
                                 };
-                                format!("{base}/plugins/{plugin_folder}/{v}")
+                                format!("{base}/plugins/{plugin_name}/{v}")
                             },
                         ),
                         author_is_admin: true,
