@@ -409,23 +409,9 @@ impl Client {
                                             is_deafened,
                                         } => {
                                             self.is_muted.store(is_muted, Ordering::Relaxed);
-                                            if let Some(producer) = self.producer.read().await.clone() {
-                                                if is_muted || self.is_force_muted.load(Ordering::Relaxed) {
-                                                    let _ = producer.pause().await;
-                                                } else {
-                                                    let _ = producer.resume().await;
-                                                }
-                                            }
                                             self.is_deafened.store(is_deafened, Ordering::Relaxed);
-                                            for c in self.consumers.read().await.values() {
-                                                if is_deafened
-                                                    || self.is_force_deafened.load(Ordering::Relaxed)
-                                                {
-                                                    let _ = c.pause().await;
-                                                } else {
-                                                    let _ = c.resume().await;
-                                                }
-                                            }
+                                            self.apply_mute_state().await;
+                                            self.apply_deafen_state().await;
                                             let router_clients = self.router.clients().read().await.clone();
                                             for c in router_clients.values() {
                                                 c.send(WsResponse {
@@ -730,6 +716,29 @@ impl Client {
         logger::log_error(&format!("No consumer transport for {}", self.uuid));
         None
     }
+    
+    pub async fn apply_mute_state(&self) {
+        if let Some(producer) = self.producer.read().await.clone() {
+            if self.is_muted.load(Ordering::Relaxed) || self.is_force_muted.load(Ordering::Relaxed)
+            {
+                let _ = producer.pause().await;
+            } else {
+                let _ = producer.resume().await;
+            }
+        }
+    }
+
+    pub async fn apply_deafen_state(&self) {
+        let deafened = self.is_deafened.load(Ordering::Relaxed)
+            || self.is_force_deafened.load(Ordering::Relaxed);
+        for c in self.consumers.read().await.values() {
+            if deafened {
+                let _ = c.pause().await;
+            } else {
+                let _ = c.resume().await;
+            }
+        }
+    }
 
     pub async fn close_screen_share(&self) {
         *self.producer_screen_share.write().await = None;
@@ -795,6 +804,7 @@ impl UserData for Client {
         methods.add_async_method("set_force_muted", async move |_, this, value: bool| {
             if this.is_connected.load(Ordering::Relaxed) {
                 this.is_force_muted.store(value, Ordering::Relaxed);
+                this.apply_mute_state().await;
                 let router_clients = this.router.clients().read().await.clone();
                 for c in router_clients.values() {
                     c.send(WsResponse {
@@ -814,6 +824,7 @@ impl UserData for Client {
         methods.add_async_method("set_force_deafened", async move |_, this, value: bool| {
             if this.is_connected.load(Ordering::Relaxed) {
                 this.is_force_deafened.store(value, Ordering::Relaxed);
+                this.apply_deafen_state().await;
                 let router_clients = this.router.clients().read().await.clone();
                 for c in router_clients.values() {
                     c.send(WsResponse {
