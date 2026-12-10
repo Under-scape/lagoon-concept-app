@@ -11,10 +11,9 @@
             </button>
         </div>
 
-
-
         <div class="div-content-medal">
             @for (item of modalService.modal()?.compo; track $index) {
+                <!-- Image, Checkbox, Slider -->
                 @if (item.type == 'text') {
                     <p>{{item.content}}</p>
                 } @else if (item.type == 'button') {
