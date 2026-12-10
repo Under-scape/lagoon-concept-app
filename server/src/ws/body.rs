@@ -8,6 +8,7 @@ use mediasoup::{
     },
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::ws::states::{ClientState, ScreenShareState};
 
@@ -61,6 +62,10 @@ pub enum WsResponseKind {
         author_avatar: String,
         author_is_admin: bool,
     },
+    PluginEvent {
+        plugin: String,
+        content: Value
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -102,7 +107,7 @@ pub enum WsRequestKind {
     },
     Message {
         content: String,
-    },
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
