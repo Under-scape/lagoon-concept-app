@@ -8,6 +8,7 @@ use crate::plugins::manager::PluginManager;
 pub mod api;
 pub mod manager;
 pub mod plugin;
+pub mod store;
 
 pub fn route(pm: &PluginManager) -> BoxedFilter<(File,)> {
     pm.plugins

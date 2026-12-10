@@ -63,3 +63,6 @@ function Store:save(key, value) end
 
 ---@param key string
 function Store:load(key) end 
+
+---@type Store
+store = nil

@@ -8,6 +8,9 @@ local plugin = {
 function plugin.on_enable() 
     print("Plugin loaded !")
     print("Hello World !")
+
+    store:save('hello', { "world" })
+    print(store:load('hello'))
 end
 
 function plugin.on_client_connect(client)     
