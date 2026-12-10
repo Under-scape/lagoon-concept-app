@@ -15,7 +15,7 @@ end
 
 function plugin.on_message(message)
     if message.author_is_admin and string.sub(message.content, 0, 8) == '!accept ' then
-        local user = router:get_clients()[string.sub(message.content, 10)]
+        local user = router:get_clients()[string.sub(message.content, 9)]
         if user and user.is_force_muted then
             user:set_force_muted(false)
             router:send_message(user.id .. " approved !")
@@ -24,8 +24,8 @@ function plugin.on_message(message)
             router:send_message("Client not found !")
             return true
         end
-    elseif message.author_is_admin and string.sub(message.content, 0, 9) == '!refused ' then
-        local user = router:get_clients()[string.sub(message.content, 10)]
+    elseif message.author_is_admin and string.sub(message.content, 0, 8) == '!refuse ' then
+        local user = router:get_clients()[string.sub(message.content, 9)]
         if user and user.is_force_muted then
             user:disconnect()
             router:send_message(user.id .. " refused !")
