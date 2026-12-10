@@ -73,6 +73,7 @@ impl PluginManager {
     pub async fn on_message(
         &self,
         content: String,
+        author_id: String,
         author_uuid: String,
         author_name: String,
         author_avatar: String,
@@ -83,6 +84,7 @@ impl PluginManager {
             if let Ok(f) = p.meta().get("on_message") as Result<Function> {
                 let table = p.lua().create_table_from([
                     ("content", content.clone()),
+                    ("author_id", author_id.clone()),
                     ("author_uuid", author_uuid.clone()),
                     ("author_avatar", author_avatar.clone()),
                     ("author_name", author_name.clone()),

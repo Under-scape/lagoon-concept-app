@@ -531,6 +531,7 @@ impl Client {
                                                         .pm
                                                         .on_message(
                                                             content.clone(),
+                                                            session.id().clone(),
                                                             self.uuid.clone(),
                                                             session.display_name().clone(),
                                                             session.avatar().clone(),

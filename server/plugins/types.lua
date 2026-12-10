@@ -7,13 +7,13 @@ function sleep(seconds) end
 
 ---@class Message
 ---@field content string
----@field author_uuid string
+---@field author_uuid string This value is unique to a single instance; if a client disconnects, this value will change the next time the client reconnects.
 ---@field author_name string
 ---@field author_avatar string
 ---@field author_is_admin string
 
 ---@class Client
----@field uuid string?
+---@field uuid string? This value is unique to a single instance; if a client disconnects, this value will change the next time the client reconnects.
 ---@field id string?
 ---@field display_name string?
 ---@field avatar string? 
@@ -52,3 +52,14 @@ function Router:send_message(message) end
 
 ---@type Router 
 router = nil
+
+
+---@class Store
+local Store = {}
+
+---@param key string
+---@param value table
+function Store:save(key, value) end
+
+---@param key string
+function Store:load(key) end 
