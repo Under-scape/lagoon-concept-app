@@ -10,9 +10,4 @@ function plugin.on_enable()
     print("Hello World !")
 end
 
-function plugin.on_client_connect(client)
-    client:set_force_muted(true)
-    client:disconnect()
-end
-
 return plugin
