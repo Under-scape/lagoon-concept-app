@@ -9,7 +9,7 @@ use crate::{
     utils::logger::{log_error, log_info},
 };
 
-const MAX_PLUGIN_MEMORY: usize = 500 * 1024 * 1024;
+const MAX_PLUGIN_MEMORY: usize = 150 * 1024 * 1024;
 
 fn is_valid_plugin_name(name: &str) -> bool {
     !name.is_empty()
@@ -52,7 +52,6 @@ impl Plugin {
         }
 
         let globals = lua.globals();
-        // `load` can run crafted bytecode, `dofile`/`loadfile` read arbitrary files.
         for name in ["dofile", "loadfile", "load"] {
             globals.set(name, mlua::Nil)?;
         }

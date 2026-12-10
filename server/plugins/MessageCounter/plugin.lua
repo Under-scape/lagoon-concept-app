@@ -7,8 +7,10 @@ local plugin = {
 
 function plugin.on_enable()
     print("Plugin loaded!")
+end
 
-    print();
+function plugin.on_message(message)
+    
 end
 
 return plugin

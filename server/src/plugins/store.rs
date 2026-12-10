@@ -13,7 +13,7 @@ pub struct Store {}
 impl Store {
     pub fn new(plugin_name: &str) -> Self {
         if let Ok(true) = fs::exists("plugins/.data") {
-            log_info(&format!("Store for the plugin '{plugin_name}' created !"));
+            log_info(&format!("Store for the plugin '{plugin_name}' found !"));
         } else if let Ok(_) = fs::create_dir_all("plugins/.data") {
             log_info(&format!("Create a storage folder for the plugin '{plugin_name}'!"));
         } else {
