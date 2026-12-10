@@ -56,6 +56,11 @@ local Router = {}
 
 ---@return table<string, Client>
 function Router:get_clients() end
+
+---@param uuid string
+---@return Client? client The client with this uuid, or nil if not connected
+function Router:get_client(uuid) end
+
 ---@param message string
 function Router:send_message(message) end
 

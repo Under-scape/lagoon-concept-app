@@ -132,6 +132,7 @@ Each plugin gets these globals:
 | Global | Description |
 | --- | --- |
 | `router:get_clients()` | Returns a table of all clients, **indexed by `uuid`**. |
+| `router:get_client(uuid)` | Returns the [`Client`](#client) with this `uuid`, or `nil` if no such client is connected. |
 | `router:send_message(text)` | Sends a chat message (as the plugin) to the room. Supports [internal images](#using-a-plugin-image-inside-a-message). |
 | `store:save(key, value)` | Persists `value` (a table) under `key`. See [Persistent storage](#persistent-storage). |
 | `store:load(key)` | Returns the table saved under `key`, or `nil`. |

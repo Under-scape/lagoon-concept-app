@@ -207,7 +207,10 @@ impl UserData for LagoonRouter {
             let clients = this.clients().read().await.clone();
             Ok(clients)
         });
-
+        methods.add_async_method("get_client", async move |_, this, uuid: String| {
+            let client = this.clients().read().await.clone().get(&uuid).cloned();
+            Ok(client)
+        });
         methods.add_async_method("send_message", async move |lua, this, message: String| {
             let table = lua.named_registry_value::<Table>("plugin")?;
             let plugin_name = table.get::<String>("name")?;
