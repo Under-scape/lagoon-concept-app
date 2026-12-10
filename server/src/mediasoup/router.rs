@@ -22,7 +22,6 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::{
-    plugins::manager::PluginManager,
     utils::{config::Config, logger},
     ws::{
         body::{WsResponse, WsResponseKind},
@@ -151,7 +150,7 @@ impl LagoonRouter {
         }
     }
 
-    pub async fn add_client(&self, client: Client, pm: &PluginManager) {
+    pub async fn add_client(&self, client: Client) {
         let session = client.session().clone().unwrap();
         logger::log_info(&format!(
             "Client #{} has logged in.",
@@ -173,8 +172,6 @@ impl LagoonRouter {
                 });
             }
         }
-
-        pm.on_client_connect(client.clone()).await;
     }
 
     pub async fn create_transport(&self, client: &Client) -> WebRtcTransport {

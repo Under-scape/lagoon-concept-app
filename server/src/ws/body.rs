@@ -64,8 +64,8 @@ pub enum WsResponseKind {
     },
     PluginEvent {
         plugin: String,
-        content: Value
-    }
+        content: Value,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -107,7 +107,11 @@ pub enum WsRequestKind {
     },
     Message {
         content: String,
-    }
+    },
+    PluginEvent {
+        plugin: String,
+        content: Value,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

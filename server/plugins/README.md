@@ -11,7 +11,7 @@ Plugins are written in Lua (via [mlua](https://github.com/mlua-rs/mlua)). Each p
 - [Plugin table](#plugin-table)
 - [Hooks](#hooks)
 - [Globals and API](#globals-and-api)
-- [Plugin events](#plugin-events-backend--frontend)
+- [Plugin events](#plugin-events-backend--frontend) ([frontend → backend](#plugin-events-frontend--backend))
 - [Persistent storage](#persistent-storage)
 - [Static assets](#static-assets)
 - [Enable / disable a plugin](#enable--disable-a-plugin)
@@ -80,12 +80,13 @@ Hooks are optional functions stored on the plugin table.
 | `on_client_connect(client)` | [`Client`](#client) | A client joined. |
 | `on_client_disconnect(client)` | [`Client`](#client) | A client left. |
 | `on_message(message)` | [`Message`](#message) | A chat message was sent. Return `true` to mark it as handled, `false` (or nothing) otherwise. |
+| `on_plugin_event(content, client_uuid)` | `any`, `string` | A client's frontend sent a [plugin event](#plugin-events-frontend--backend) to this plugin. |
 
 Notes:
 
 - Errors thrown inside a hook are caught and logged (`P[<name>] Error in <hook> : ...`); they never crash the server.
 - `on_message` is called for **every** plugin, one after the other. The message is considered handled if **at least one** plugin returned `true`; returning `true` does not prevent the other plugins from seeing the message.
-- `on_client_connect` and `on_client_disconnect` run in the background, so a slow hook (e.g. using `sleep`) does not block the server or the other plugins.
+- `on_client_connect`, `on_client_disconnect` and `on_plugin_event` run in the background, so a slow hook (e.g. using `sleep`) does not block the server or the other plugins.
 
 ### Message
 
@@ -164,7 +165,40 @@ function plugin.on_client_connect(client)
 end
 ```
 
-> The frontend → backend direction (a client sending events to a plugin, and the matching hook) is not available yet.
+## Plugin events (frontend → backend)
+
+A client's frontend can send data to a plugin. The server receives this WebSocket message:
+
+```json
+{
+  "kind": "plugin_event",
+  "data": {
+    "plugin": "MyPlugin",
+    "content": { "any": "json" }
+  }
+}
+```
+
+The server calls the `on_plugin_event(content, client_uuid)` hook of the plugin named in `plugin`, and only that one.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `content` | `any` | The JSON `content` converted to a Lua value (table, string, number, boolean). No schema is enforced: **validate it**, it comes from a client. |
+| `client_uuid` | `string` | Identifier of the sender's current connection. Use `router:get_clients()[client_uuid]` to get the [`Client`](#client) (e.g. to check `is_admin` or to answer with `send_plugin_event`). |
+
+- If no plugin has that name, or it has no `on_plugin_event` hook, the event is silently ignored.
+- The hook runs in the background; errors are logged (`P[<name>] Error in on_plugin_event : ...`).
+- The hook returns nothing; to answer, use `client:send_plugin_event(value)`.
+
+```lua
+function plugin.on_plugin_event(content, client_uuid)
+    if type(content) ~= "table" or content.event ~= "ping" then return end
+    local client = router:get_clients()[client_uuid]
+    if client then
+        client:send_plugin_event({ event = "pong" })
+    end
+end
+```
 
 ## Persistent storage
 

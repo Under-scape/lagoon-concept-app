@@ -12,7 +12,7 @@ pub mod store;
 
 pub fn route(pm: &PluginManager) -> BoxedFilter<(File,)> {
     pm.plugins
-        .iter()
+        .values()
         .map(|p| {
             warp::path(p.name().to_string())
                 .and(warp::fs::dir(format!("plugins/{}/static", p.folder())))

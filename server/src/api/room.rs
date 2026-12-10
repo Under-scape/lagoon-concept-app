@@ -3,7 +3,8 @@ use serde_json::json;
 use warp::{Filter, reject::Rejection, reply::Reply};
 
 use crate::{
-    api::users::me::decode_jwt, mediasoup::manager::MediaSoupManager, plugins::manager::PluginManager, utils::config::Config, ws::states::ClientState,
+    api::users::me::decode_jwt, mediasoup::manager::MediaSoupManager,
+    plugins::manager::PluginManager, utils::config::Config, ws::states::ClientState,
 };
 
 #[derive(Serialize, Debug)]
@@ -11,7 +12,7 @@ struct Plugin {
     name: String,
     version: String,
     author: String,
-    description: Option<String>
+    description: Option<String>,
 }
 
 #[derive(Serialize, Debug)]
@@ -19,13 +20,13 @@ struct Room {
     clients: Vec<ClientState>,
     name: String,
     max_connected: usize,
-    plugins: Vec<Plugin>
+    plugins: Vec<Plugin>,
 }
 
 pub fn route(
     config: Config,
     mediasoup_manager: MediaSoupManager,
-    pm: PluginManager
+    pm: PluginManager,
 ) -> impl Filter<Extract = (impl Reply,), Error = Rejection> + Clone {
     warp::get()
         .and(warp::path!("room"))
@@ -47,7 +48,7 @@ pub fn route(
                             }
 
                             let mut plugins = Vec::new();
-                            for p in pm.plugins.iter() {
+                            for p in pm.plugins.values() {
                                 plugins.push(Plugin {
                                     name: p.name().clone(),
                                     author: p.author().clone(),

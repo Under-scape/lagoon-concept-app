@@ -46,6 +46,7 @@ function Client:disconnect() end
 ---@field on_client_connect? fun(client: Client)
 ---@field on_client_disconnect? fun(client: Client)
 ---@field on_message? async fun(message: Message): boolean
+---@field on_plugin_event? fun(content: any, client_uuid: string) Called when a client's frontend sends a plugin event addressed to this plugin. `content` is the JSON value sent, `client_uuid` the sender's current connection uuid (see `Client.uuid`).
 
 
 ---@class Router

@@ -170,7 +170,8 @@ impl Client {
                                                 self.session = Some(session);
 
                                                 self.is_connected.store(true, Ordering::Relaxed);
-                                                self.router.add_client(self.clone(), &self.pm).await;
+                                                self.router.add_client(self.clone()).await;
+                                                self.pm.on_client_connect(self.clone()).await;
 
                                                 self.send(WsResponse {
                                                     kind: WsResponseKind::Auth {
@@ -575,6 +576,12 @@ impl Client {
                                                 false
                                             }
                                         }
+                                        WsRequestKind::PluginEvent { plugin, content } => {
+                                            self.pm
+                                                .on_plugin_event(plugin.clone(), content.clone(), self.uuid.clone())
+                                                .await;
+                                            false
+                                        }
                                     };
 
                                     // End of match ===========================================
@@ -823,18 +830,27 @@ impl UserData for Client {
                 ))
             }
         });
-        methods.add_async_method("send_plugin_event", async move |lua, this, value: mlua::Value| {
-            if this.is_connected.load(Ordering::Relaxed) {
-                let table = lua.named_registry_value::<Table>("plugin")?;
-                let plugin_name = table.get::<String>("name")?;
-                this.send(WsResponse { kind: WsResponseKind::PluginEvent { plugin: plugin_name, content: lua.from_value(value)? }, transaction_uuid: Uuid::new_v4().to_string() });
-                Ok(())
-            } else {
-                Err(mlua::Error::runtime(
-                    "You cannot perform an action on a disconnected client!",
-                ))
-            }
-        });
+        methods.add_async_method(
+            "send_plugin_event",
+            async move |lua, this, value: mlua::Value| {
+                if this.is_connected.load(Ordering::Relaxed) {
+                    let table = lua.named_registry_value::<Table>("plugin")?;
+                    let plugin_name = table.get::<String>("name")?;
+                    this.send(WsResponse {
+                        kind: WsResponseKind::PluginEvent {
+                            plugin: plugin_name,
+                            content: lua.from_value(value)?,
+                        },
+                        transaction_uuid: Uuid::new_v4().to_string(),
+                    });
+                    Ok(())
+                } else {
+                    Err(mlua::Error::runtime(
+                        "You cannot perform an action on a disconnected client!",
+                    ))
+                }
+            },
+        );
         methods.add_method("disconnect", move |_, this, ()| {
             this.disconnect();
             Ok(())

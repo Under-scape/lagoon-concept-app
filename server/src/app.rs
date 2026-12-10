@@ -41,7 +41,7 @@ impl App {
             .or(api::routes(
                 self.config.clone(),
                 self.mediasoup_manager.clone(),
-                self.plugin_manager.clone()
+                self.plugin_manager.clone(),
             )) // API
             .or(ws::route(
                 self.config.clone(),

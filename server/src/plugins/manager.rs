@@ -1,18 +1,21 @@
-use mlua::{Function, Result};
-
 use crate::{
-    mediasoup::router::LagoonRouter, plugins::{plugin::Plugin}, utils::logger::{log_error, log_info}, ws::client::Client,
+    mediasoup::router::LagoonRouter,
+    plugins::plugin::Plugin,
+    utils::logger::{log_error, log_info},
+    ws::client::Client,
 };
-use std::{fs, sync::Arc};
+use mlua::{Function, LuaSerdeExt, Result};
+use serde_json::Value;
+use std::{collections::HashMap, fs, sync::Arc};
 
 #[derive(Clone, Debug)]
 pub struct PluginManager {
-    pub plugins: Arc<Vec<Plugin>>,
+    pub plugins: Arc<HashMap<String, Plugin>>,
 }
 
 impl PluginManager {
     pub fn new(router: LagoonRouter) -> Self {
-        let mut plugins = Vec::new();
+        let mut plugins = HashMap::new();
         let plugins_folder = fs::read_dir("plugins/");
 
         log_info("Loading plugins...");
@@ -27,7 +30,7 @@ impl PluginManager {
                         if !dir.starts_with("$") {
                             match Plugin::new(dir, router.clone()) {
                                 Ok(plugin) => {
-                                    plugins.push(plugin);
+                                    plugins.insert(plugin.name().clone(), plugin);
                                 }
                                 Err(e) => {
                                     log_error(&format!("{}", e.to_string()));
@@ -44,12 +47,12 @@ impl PluginManager {
         log_info("Plugins have finished loading!");
 
         Self {
-            plugins: Arc::new(plugins)
+            plugins: Arc::new(plugins),
         }
     }
 
     pub async fn on_client_single(&self, func: &str, client: Client) {
-        for p in self.plugins.iter() {
+        for p in self.plugins.values() {
             if let Ok(f) = p.meta().get(func) as Result<Function> {
                 let cc = client.clone();
                 let pname = p.name().clone();
@@ -81,7 +84,7 @@ impl PluginManager {
         author_is_admin: bool,
     ) -> bool {
         let mut result = false;
-        for p in self.plugins.iter() {
+        for p in self.plugins.values() {
             if let Ok(f) = p.meta().get("on_message") as Result<Function> {
                 let table = p.lua().create_table_from([
                     ("content", content.clone()),
@@ -97,10 +100,39 @@ impl PluginManager {
 
                     if let Ok(r) = r {
                         result = result || r;
+                    } else if let Err(e) = r {
+                        log_error(&format!("P[{}] Error in on_message : {e}", p.name()));
                     }
                 }
             }
         }
         result
+    }
+
+    pub async fn on_plugin_event(
+        &self,
+        plugin: String,
+        content: Value,
+        client_uuid: String,
+    ) {
+        let plugin = self.plugins.get(&plugin).clone();
+
+        if let Some(plugin) = plugin {
+            if let Ok(f) = plugin.meta().get("on_plugin_event") as Result<Function> {
+                let pname = plugin.name().clone();
+                let v = match plugin.lua().to_value(&content) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        log_error(&format!("P[{pname}] Error in data for on_plugin_event : {e}"));
+                        return;
+                    }
+                };
+                tokio::spawn(async move {
+                    if let Err(e) = f.call_async::<()>((v, client_uuid)).await {
+                        log_error(&format!("P[{pname}] Error in on_plugin_event : {e}"));
+                    }
+                });
+            }
+        }
     }
 }
