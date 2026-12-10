@@ -50,6 +50,9 @@ Then open `http://localhost:3030` in your browser and log in with one of the acc
 > [!TIP]
 > To let friends join from outside your network, expose the ports above on your router or server and set `SERVER_PUBLIC_IP` to your public IP.
 
+> [!WARNING]
+> Plugins can use `io` and `os` (including `os.execute`) and run with the permissions of the server process. Only install plugins you trust. The image runs as a non-root user; you can harden the container further by adding `--cap-drop ALL --security-opt no-new-privileges --memory 1g --cpus 2` to the `docker run` command, and never mount the Docker socket.
+
 ### Run from source
 
 **Prerequisites**

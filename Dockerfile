@@ -37,6 +37,9 @@ WORKDIR /app
 COPY --from=node-builder /app/dist/lagoon/browser ./static
 COPY --from=rust-builder /app/lagoon .
 
-RUN mkdir ./plugins
+RUN useradd --uid 1000 --no-create-home --shell /usr/sbin/nologin lagoon && \
+    mkdir ./plugins && chown lagoon:lagoon ./plugins
+
+USER lagoon
 
 CMD ["./lagoon"]
