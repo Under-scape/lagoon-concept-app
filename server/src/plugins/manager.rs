@@ -47,26 +47,27 @@ impl PluginManager {
         }
     }
 
-    pub async fn on_client_connect(&self, client: Client) {
+    pub async fn on_client_single(&self, func: &str, client: Client) {
         for p in self.plugins.iter() {
-            if let Ok(f) = p.meta().get("on_client_connect") as Result<Function> {
+            if let Ok(f) = p.meta().get(func) as Result<Function> {
                 let cc = client.clone();
+                let pname = p.name().clone();
+                let funcc = func.to_string();
                 tokio::spawn(async move {
-                    let _ = f.call_async::<()>(cc.clone()).await;
+                    if let Err(e) = f.call_async::<()>(cc.clone()).await {
+                        log_error(&format!("P[{pname}] Error in {funcc} : {e}"));
+                    }
                 });
             }
         }
     }
 
+    pub async fn on_client_connect(&self, client: Client) {
+        self.on_client_single("on_client_connect", client).await;
+    }
+
     pub async fn on_client_disconnect(&self, client: Client) {
-        for p in self.plugins.iter() {
-            if let Ok(f) = p.meta().get("on_client_disconnect") as Result<Function> {
-                let cc = client.clone();
-                tokio::spawn(async move {
-                    let _ = f.call_async::<()>(cc.clone()).await;
-                });
-            }
-        }
+        self.on_client_single("on_client_disconnect", client).await;
     }
 
     pub async fn on_message(

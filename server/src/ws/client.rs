@@ -46,7 +46,7 @@ pub struct Client {
     uuid: String,
     mpsc_tx: Option<UnboundedSender<Message>>,
     session: Option<SessionJwt>,
-    connected: bool,
+    is_connected: Arc<AtomicBool>,
     router: LagoonRouter,
     mediasoup_manager: MediaSoupManager,
     pm: PluginManager,
@@ -88,7 +88,7 @@ impl Client {
             router,
             mediasoup_manager,
             session: None,
-            connected: false,
+            is_connected: Arc::new(AtomicBool::new(false)),
             pm,
 
             consumers_transport: None,
@@ -112,6 +112,12 @@ impl Client {
         }
     }
 
+    pub fn send_raw(&self, message: Message) {
+        if let Some(mpsc_tx) = &self.mpsc_tx {
+            let _ = mpsc_tx.send(message);
+        }
+    }
+
     pub fn disconnect(&self) {
         self.disconnect_notify.notify_one();
     }
@@ -128,13 +134,19 @@ impl Client {
 
         tokio::spawn(async move {
             while let Some(result) = mpsc_rx.recv().await {
+                let is_close = result.is_close();
                 let _ = tx.send(result).await;
+                if is_close {
+                    let _ = tx.close().await;
+                    break;
+                }
             }
         });
 
         loop {
             tokio::select! {
                 _ = self.disconnect_notify.notified() => {
+                    self.send_raw(Message::close_with(4000 as u16, "force_closed"));
                     break;
                 }
                 polled = timeout(IDLE_TIMEOUT, rx.next()) => {
@@ -157,7 +169,7 @@ impl Client {
                                             {
                                                 self.session = Some(session);
 
-                                                self.connected = true;
+                                                self.is_connected.store(true, Ordering::Relaxed);
                                                 self.router.add_client(self.clone(), &self.pm).await;
 
                                                 self.send(WsResponse {
@@ -181,7 +193,7 @@ impl Client {
                                             }
                                         }
                                         WsRequestKind::RtpCapabilities {} => {
-                                            if self.connected {
+                                            if self.is_connected.load(Ordering::Relaxed) {
                                                 self.send(WsResponse {
                                                     kind: WsResponseKind::RtpCapabilities {
                                                         rtp_capabilities: self
@@ -196,7 +208,7 @@ impl Client {
                                             }
                                         }
                                         WsRequestKind::CreateTransport { is_producer } => {
-                                            if self.connected {
+                                            if self.is_connected.load(Ordering::Relaxed) {
                                                 let transport = self.router.create_transport(&self).await;
                                                 let is_success =
                                                     self.set_transport(transport.clone(), is_producer);
@@ -259,7 +271,7 @@ impl Client {
                                             kind,
                                             rtp_parameters,
                                         } => {
-                                            if self.connected {
+                                            if self.is_connected.load(Ordering::Relaxed) {
                                                 if kind == MediaKind::Video
                                                     && (self
                                                         .router
@@ -312,7 +324,7 @@ impl Client {
                                             producer_id,
                                             rtp_capabilities,
                                         } => {
-                                            if self.connected {
+                                            if self.is_connected.load(Ordering::Relaxed) {
                                                 let consumer =
                                                     self.consume(producer_id, rtp_capabilities).await;
                                                 if let Some(consumer) = consumer {
@@ -333,7 +345,7 @@ impl Client {
                                             }
                                         }
                                         WsRequestKind::FetchClients {} => {
-                                            if self.connected {
+                                            if self.is_connected.load(Ordering::Relaxed) {
                                                 let router_clients =
                                                     self.router.clients().read().await.clone();
 
@@ -425,7 +437,7 @@ impl Client {
                                             false
                                         }
                                         WsRequestKind::ScreenShare { status } => {
-                                            if self.connected {
+                                            if self.is_connected.load(Ordering::Relaxed) {
                                                 match status {
                                                     ScreenShareState::START => {
                                                         if !self
@@ -513,7 +525,7 @@ impl Client {
                                         }
                                         WsRequestKind::Message { content } => {
                                             if content.len() < 255 && content.len() > 0 {
-                                                if self.connected {
+                                                if self.is_connected.load(Ordering::Relaxed) {
                                                     let session = self.session.clone().unwrap();
                                                     let cancel = self
                                                         .pm
@@ -580,7 +592,7 @@ impl Client {
             }
         }
 
-        if self.connected {
+        if self.is_connected.swap(false, Ordering::Relaxed) {
             self.router.remove_client(&self).await;
         }
 
@@ -750,6 +762,9 @@ impl UserData for Client {
         fields.add_field_method_get("is_admin", |_, this| {
             Ok(this.session().as_ref().map(|s| *s.is_admin()))
         });
+        fields.add_field_method_get("is_connected", |_, this| {
+            Ok(this.is_connected.load(Ordering::Relaxed))
+        });
 
         // Client
         fields.add_field_method_get("is_muted", |_, this| {
@@ -770,21 +785,26 @@ impl UserData for Client {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         methods.add_async_method("set_force_muted", async move |_, this, value: bool| {
-            this.is_force_muted.store(value, Ordering::Relaxed);
-            let router_clients = this.router.clients().read().await.clone();
-            for c in router_clients.values() {
-                c.send(WsResponse {
-                    kind: WsResponseKind::SyncClientState {
-                        client: ClientState::from_client(&this).await,
-                    },
-                    transaction_uuid: Uuid::new_v4().to_string(),
-                });
+            if this.is_connected.load(Ordering::Relaxed) {
+                this.is_force_muted.store(value, Ordering::Relaxed);
+                let router_clients = this.router.clients().read().await.clone();
+                for c in router_clients.values() {
+                    c.send(WsResponse {
+                        kind: WsResponseKind::SyncClientState {
+                            client: ClientState::from_client(&this).await,
+                        },
+                        transaction_uuid: Uuid::new_v4().to_string(),
+                    });
+                }
+                Ok(())
+            } else {
+                Err(mlua::Error::runtime(
+                    "You cannot perform an action on a disconnected client!",
+                ))
             }
-            Ok(())
         });
         methods.add_method("disconnect", move |_, this, ()| {
             this.disconnect();
-
             Ok(())
         });
     }

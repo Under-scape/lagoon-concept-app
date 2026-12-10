@@ -22,6 +22,7 @@ function sleep(seconds) end
 ---@field is_deafened boolean
 ---@field is_force_muted boolean
 ---@field is_force_deafened boolean
+---@field is_connected boolean
 local Client = {}
 
 ---@param value boolean
