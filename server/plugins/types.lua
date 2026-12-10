@@ -26,6 +26,7 @@ local Client = {}
 
 ---@param value boolean
 function Client:set_force_muted(value) end
+function Client:disconnect() end
 
 
 ---@class Plugin

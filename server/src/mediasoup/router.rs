@@ -226,7 +226,11 @@ impl UserData for LagoonRouter {
                         author_avatar: table.get("display_avatar").map_or(
                             "/assets/default_profile_picture.png".to_string(),
                             |v: String| {
-                                let base = if cfg!(debug_assertions) { "http://localhost:3030" } else { "" };
+                                let base = if cfg!(debug_assertions) {
+                                    "http://localhost:3030"
+                                } else {
+                                    ""
+                                };
                                 format!("{base}/plugins/{plugin_folder}/{v}")
                             },
                         ),

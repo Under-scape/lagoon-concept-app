@@ -65,6 +65,7 @@ pub struct Client {
     is_force_deafened: Arc<AtomicBool>,
     is_muted: Arc<AtomicBool>,
     is_deafened: Arc<AtomicBool>,
+    disconnect_notify: Arc<tokio::sync::Notify>,
 
     // State
     config: Config,
@@ -101,6 +102,7 @@ impl Client {
             is_force_deafened: Arc::new(AtomicBool::new(false)),
             is_muted: Arc::new(AtomicBool::new(false)),
             is_deafened: Arc::new(AtomicBool::new(false)),
+            disconnect_notify: Arc::new(tokio::sync::Notify::new()),
         }
     }
 
@@ -108,6 +110,10 @@ impl Client {
         if let Some(mpsc_tx) = &self.mpsc_tx {
             let _ = mpsc_tx.send(Message::text(serde_json::to_string(&message).unwrap()));
         }
+    }
+
+    pub fn disconnect(&self) {
+        self.disconnect_notify.notify_one();
     }
 
     pub async fn handle_client(mut self, ws: WebSocket) {
@@ -126,160 +132,87 @@ impl Client {
             }
         });
 
-        while let Ok(Some(result)) = timeout(IDLE_TIMEOUT, rx.next()).await {
-            match result {
-                Ok(msg) => {
-                    if let Ok(message) = msg.to_str() {
-                        let req: Result<WsRequest, serde_json::Error> =
-                            serde_json::from_str(message);
+        loop {
+            tokio::select! {
+                _ = self.disconnect_notify.notified() => {
+                    break;
+                }
+                polled = timeout(IDLE_TIMEOUT, rx.next()) => {
+                    let Ok(Some(result)) = polled else { break; };
+                    match result {
+                        Ok(msg) => {
+                            if let Ok(message) = msg.to_str() {
+                                let req: Result<WsRequest, serde_json::Error> =
+                                    serde_json::from_str(message);
 
-                        if let Ok(req) = req {
-                            let uuid = req.transaction_uuid;
+                                if let Ok(req) = req {
+                                    let uuid = req.transaction_uuid;
 
-                            let breakable = match req.kind {
-                                WsRequestKind::Auth { jwt } => {
-                                    let session = decode_jwt(self.config.clone(), jwt);
-                                    if let Some(session) = session
-                                        && self.router.clients().read().await.values().len()
-                                            < *self.config.max_connected()
-                                    {
-                                        self.session = Some(session);
+                                    let breakable = match req.kind {
+                                        WsRequestKind::Auth { jwt } => {
+                                            let session = decode_jwt(self.config.clone(), jwt);
+                                            if let Some(session) = session
+                                                && self.router.clients().read().await.values().len()
+                                                    < *self.config.max_connected()
+                                            {
+                                                self.session = Some(session);
 
-                                        self.connected = true;
-                                        self.router.add_client(self.clone(), &self.pm).await;
+                                                self.connected = true;
+                                                self.router.add_client(self.clone(), &self.pm).await;
 
-                                        self.send(WsResponse {
-                                            kind: WsResponseKind::Auth {
-                                                success: true,
-                                                uuid: Some(self.uuid.clone()),
-                                            },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                        false
-                                    } else {
-                                        log_info(&format!("Login failed. ({})", self.uuid.clone()));
-                                        self.send(WsResponse {
-                                            kind: WsResponseKind::Auth {
-                                                success: false,
-                                                uuid: None,
-                                            },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                        true
-                                    }
-                                }
-                                WsRequestKind::RtpCapabilities {} => {
-                                    if self.connected {
-                                        self.send(WsResponse {
-                                            kind: WsResponseKind::RtpCapabilities {
-                                                rtp_capabilities: self
-                                                    .router
-                                                    .get_rtp_capabilities(),
-                                            },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                        false
-                                    } else {
-                                        true
-                                    }
-                                }
-                                WsRequestKind::CreateTransport { is_producer } => {
-                                    if self.connected {
-                                        let transport = self.router.create_transport(&self).await;
-                                        let is_success =
-                                            self.set_transport(transport.clone(), is_producer);
-                                        if is_success {
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::CreateTransport {
-                                                    id: transport.id(),
-                                                    ice_parameters: transport
-                                                        .ice_parameters()
-                                                        .clone(),
-                                                    ice_candidates: transport
-                                                        .ice_candidates()
-                                                        .clone(),
-                                                    dtls_parameters: transport
-                                                        .dtls_parameters()
-                                                        .clone(),
-                                                },
-                                                transaction_uuid: uuid.clone(),
-                                            });
-
-                                            false
-                                        } else {
-                                            true
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::Auth {
+                                                        success: true,
+                                                        uuid: Some(self.uuid.clone()),
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                                false
+                                            } else {
+                                                log_info(&format!("Login failed. ({})", self.uuid.clone()));
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::Auth {
+                                                        success: false,
+                                                        uuid: None,
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                                true
+                                            }
                                         }
-                                    } else {
-                                        true
-                                    }
-                                }
-                                WsRequestKind::ConnectTransport {
-                                    is_producer,
-                                    dtls_parameters,
-                                } => {
-                                    let transport = if is_producer {
-                                        &self.producer_transport
-                                    } else {
-                                        &self.consumers_transport
-                                    };
-
-                                    if let Some(transport) = transport {
-                                        let success = transport
-                                            .connect(WebRtcTransportRemoteParameters {
-                                                dtls_parameters,
-                                            })
-                                            .await;
-
-                                        if !success.is_err() {
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::ConnectTransport {},
-                                                transaction_uuid: uuid.clone(),
-                                            });
-                                            false
-                                        } else {
-                                            true
+                                        WsRequestKind::RtpCapabilities {} => {
+                                            if self.connected {
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::RtpCapabilities {
+                                                        rtp_capabilities: self
+                                                            .router
+                                                            .get_rtp_capabilities(),
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                                false
+                                            } else {
+                                                true
+                                            }
                                         }
-                                    } else {
-                                        false
-                                    }
-                                }
-                                WsRequestKind::Produce {
-                                    kind,
-                                    rtp_parameters,
-                                } => {
-                                    if self.connected {
-                                        if kind == MediaKind::Video
-                                            && (self
-                                                .router
-                                                .client_uuid_screen_share()
-                                                .read()
-                                                .await
-                                                .clone()
-                                                != self.uuid
-                                                || self
-                                                    .router
-                                                    .has_screen_share()
-                                                    .load(Ordering::Relaxed))
-                                        {
-                                            true
-                                        } else {
-                                            let success = self.produce(kind, rtp_parameters).await;
-                                            if success {
-                                                let producer = match kind {
-                                                    MediaKind::Audio => {
-                                                        self.producer().read().await.clone()
-                                                    }
-                                                    MediaKind::Video => self
-                                                        .producer_screen_share
-                                                        .read()
-                                                        .await
-                                                        .clone(),
-                                                };
-
-                                                if let Some(producer) = producer {
+                                        WsRequestKind::CreateTransport { is_producer } => {
+                                            if self.connected {
+                                                let transport = self.router.create_transport(&self).await;
+                                                let is_success =
+                                                    self.set_transport(transport.clone(), is_producer);
+                                                if is_success {
                                                     self.send(WsResponse {
-                                                        kind: WsResponseKind::Produce {
-                                                            id: producer.id(),
+                                                        kind: WsResponseKind::CreateTransport {
+                                                            id: transport.id(),
+                                                            ice_parameters: transport
+                                                                .ice_parameters()
+                                                                .clone(),
+                                                            ice_candidates: transport
+                                                                .ice_candidates()
+                                                                .clone(),
+                                                            dtls_parameters: transport
+                                                                .dtls_parameters()
+                                                                .clone(),
                                                         },
                                                         transaction_uuid: uuid.clone(),
                                                     });
@@ -292,278 +225,359 @@ impl Client {
                                                 true
                                             }
                                         }
-                                    } else {
-                                        true
-                                    }
-                                }
-                                WsRequestKind::Consume {
-                                    producer_id,
-                                    rtp_capabilities,
-                                } => {
-                                    if self.connected {
-                                        let consumer =
-                                            self.consume(producer_id, rtp_capabilities).await;
-                                        if let Some(consumer) = consumer {
-                                            self.send(WsResponse {
-                                                kind: WsResponseKind::Consume {
-                                                    consumer_id: consumer.id(),
-                                                    kind: consumer.kind(),
-                                                    rtp_parameters: consumer
-                                                        .rtp_parameters()
-                                                        .clone(),
-                                                },
-                                                transaction_uuid: uuid.clone(),
-                                            });
-                                        }
-                                        false
-                                    } else {
-                                        true
-                                    }
-                                }
-                                WsRequestKind::FetchClients {} => {
-                                    if self.connected {
-                                        let router_clients =
-                                            self.router.clients().read().await.clone();
+                                        WsRequestKind::ConnectTransport {
+                                            is_producer,
+                                            dtls_parameters,
+                                        } => {
+                                            let transport = if is_producer {
+                                                &self.producer_transport
+                                            } else {
+                                                &self.consumers_transport
+                                            };
 
-                                        let mut clients: Vec<ClientState> = vec![];
-                                        for client in router_clients.values() {
-                                            if client.uuid().clone() != self.uuid().clone() {
-                                                clients
-                                                    .push(ClientState::from_client(&client).await);
+                                            if let Some(transport) = transport {
+                                                let success = transport
+                                                    .connect(WebRtcTransportRemoteParameters {
+                                                        dtls_parameters,
+                                                    })
+                                                    .await;
+
+                                                if !success.is_err() {
+                                                    self.send(WsResponse {
+                                                        kind: WsResponseKind::ConnectTransport {},
+                                                        transaction_uuid: uuid.clone(),
+                                                    });
+                                                    false
+                                                } else {
+                                                    true
+                                                }
+                                            } else {
+                                                false
                                             }
                                         }
-
-                                        if self.router.has_screen_share().load(Ordering::Relaxed) {
-                                            let clients =
-                                                self.router().clients().read().await.clone();
-                                            let client_sc = clients
-                                                .get(
-                                                    &self
-                                                        .router
-                                                        .client_uuid_screen_share()
-                                                        .read()
-                                                        .await
-                                                        .clone(),
-                                                )
-                                                .unwrap();
-
-                                            let producer = client_sc
-                                                .producer_screen_share()
-                                                .read()
-                                                .await
-                                                .clone();
-                                            if let Some(producer) = producer {
-                                                self.send(WsResponse {
-                                                    kind: WsResponseKind::ScreenShare {
-                                                        status: ScreenShareState::START,
-                                                        uuid: Some(
-                                                            self.router
-                                                                .screen_share_uuid()
-                                                                .read()
-                                                                .await
-                                                                .clone(),
-                                                        ),
-                                                        producer_id: Some(producer.id()),
-                                                        client_uuid: client_sc.uuid().clone(),
-                                                    },
-                                                    transaction_uuid: Uuid::new_v4().to_string(),
-                                                });
-                                            }
-                                        }
-
-                                        self.send(WsResponse {
-                                            kind: WsResponseKind::FetchClients { clients },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                    }
-
-                                    false
-                                }
-                                WsRequestKind::SyncClientState {
-                                    is_muted,
-                                    is_deafened,
-                                } => {
-                                    self.is_muted.store(is_muted, Ordering::Relaxed);
-                                    if let Some(producer) = self.producer.read().await.clone() {
-                                        if is_muted || self.is_force_muted.load(Ordering::Relaxed) {
-                                            let _ = producer.pause().await;
-                                        } else {
-                                            let _ = producer.resume().await;
-                                        }
-                                    }
-                                    self.is_deafened.store(is_deafened, Ordering::Relaxed);
-                                    for c in self.consumers.read().await.values() {
-                                        if is_deafened
-                                            || self.is_force_deafened.load(Ordering::Relaxed)
-                                        {
-                                            let _ = c.pause().await;
-                                        } else {
-                                            let _ = c.resume().await;
-                                        }
-                                    }
-                                    let router_clients = self.router.clients().read().await.clone();
-                                    for c in router_clients.values() {
-                                        c.send(WsResponse {
-                                            kind: WsResponseKind::SyncClientState {
-                                                client: ClientState::from_client(&self).await,
-                                            },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                    }
-                                    false
-                                }
-                                WsRequestKind::ScreenShare { status } => {
-                                    if self.connected {
-                                        match status {
-                                            ScreenShareState::START => {
-                                                if !self
-                                                    .router
-                                                    .has_screen_share()
-                                                    .load(Ordering::Relaxed)
-                                                    && self
+                                        WsRequestKind::Produce {
+                                            kind,
+                                            rtp_parameters,
+                                        } => {
+                                            if self.connected {
+                                                if kind == MediaKind::Video
+                                                    && (self
                                                         .router
                                                         .client_uuid_screen_share()
                                                         .read()
                                                         .await
                                                         .clone()
-                                                        .len()
-                                                        == 0
-                                                    || *self.session.clone().unwrap().is_admin()
+                                                        != self.uuid
+                                                        || self
+                                                            .router
+                                                            .has_screen_share()
+                                                            .load(Ordering::Relaxed))
                                                 {
-                                                    if self
-                                                        .router
-                                                        .has_screen_share()
-                                                        .load(Ordering::Relaxed)
-                                                    {
-                                                        self.router.close_screen_share().await;
-                                                    }
-                                                    *self
-                                                        .router
-                                                        .client_uuid_screen_share()
-                                                        .write()
-                                                        .await = self.uuid.clone();
-                                                    let screen_share_uuid =
-                                                        Uuid::new_v4().to_string();
-                                                    *self
-                                                        .router
-                                                        .screen_share_uuid()
-                                                        .write()
-                                                        .await = screen_share_uuid.clone();
-                                                    self.send(WsResponse {
-                                                        kind: WsResponseKind::ScreenShare {
-                                                            status: ScreenShareState::ACCEPT,
-                                                            producer_id: None,
-                                                            client_uuid: self.uuid.clone(),
-                                                            uuid: Some(screen_share_uuid),
-                                                        },
-                                                        transaction_uuid: uuid.clone(),
-                                                    });
+                                                    true
                                                 } else {
-                                                    self.send(WsResponse {
-                                                        kind: WsResponseKind::ScreenShare {
-                                                            status: ScreenShareState::REJECT,
-                                                            producer_id: None,
-                                                            client_uuid: self.uuid.clone(),
-                                                            uuid: None,
-                                                        },
-                                                        transaction_uuid: uuid.clone(),
-                                                    });
-                                                }
-                                            }
-                                            ScreenShareState::STOP => {
-                                                self.close_screen_share().await;
-                                                self.send(WsResponse {
-                                                    kind: WsResponseKind::ScreenShare {
-                                                        status: ScreenShareState::ACCEPT,
-                                                        producer_id: None,
-                                                        client_uuid: self.uuid.clone(),
-                                                        uuid: None,
-                                                    },
-                                                    transaction_uuid: uuid.clone(),
-                                                });
-                                            }
-                                            _ => {
-                                                self.send(WsResponse {
-                                                    kind: WsResponseKind::ScreenShare {
-                                                        status: ScreenShareState::REJECT,
-                                                        producer_id: None,
-                                                        client_uuid: self.uuid.clone(),
-                                                        uuid: None,
-                                                    },
-                                                    transaction_uuid: uuid.clone(),
-                                                });
-                                            }
-                                        };
-                                        false
-                                    } else {
-                                        true
-                                    }
-                                }
-                                WsRequestKind::Message { content } => {
-                                    if content.len() < 255 && content.len() > 0 {
-                                        if self.connected {
-                                            let session = self.session.clone().unwrap();
-                                            let cancel = self
-                                                .pm
-                                                .on_message(
-                                                    content.clone(),
-                                                    self.uuid.clone(),
-                                                    session.display_name().clone(),
-                                                    session.avatar().clone(),
-                                                    session.is_admin().clone(),
-                                                )
-                                                .await;
-
-                                            if !cancel {
-                                                let clients =
-                                                    self.router.clients().read().await.clone();
-
-                                                for c in clients.values() {
-                                                    c.send(WsResponse {
-                                                        kind: WsResponseKind::Message {
-                                                            content: content.clone(),
-                                                            author_uuid: self.uuid.clone(),
-                                                            author_name: session
-                                                                .display_name()
+                                                    let success = self.produce(kind, rtp_parameters).await;
+                                                    if success {
+                                                        let producer = match kind {
+                                                            MediaKind::Audio => {
+                                                                self.producer().read().await.clone()
+                                                            }
+                                                            MediaKind::Video => self
+                                                                .producer_screen_share
+                                                                .read()
+                                                                .await
                                                                 .clone(),
-                                                            author_avatar: session.avatar().clone(),
-                                                            author_is_admin: *session.is_admin(),
-                                                        },
-                                                        transaction_uuid: uuid.clone(),
-                                                    });
+                                                        };
+
+                                                        if let Some(producer) = producer {
+                                                            self.send(WsResponse {
+                                                                kind: WsResponseKind::Produce {
+                                                                    id: producer.id(),
+                                                                },
+                                                                transaction_uuid: uuid.clone(),
+                                                            });
+
+                                                            false
+                                                        } else {
+                                                            true
+                                                        }
+                                                    } else {
+                                                        true
+                                                    }
                                                 }
+                                            } else {
+                                                true
                                             }
                                         }
+                                        WsRequestKind::Consume {
+                                            producer_id,
+                                            rtp_capabilities,
+                                        } => {
+                                            if self.connected {
+                                                let consumer =
+                                                    self.consume(producer_id, rtp_capabilities).await;
+                                                if let Some(consumer) = consumer {
+                                                    self.send(WsResponse {
+                                                        kind: WsResponseKind::Consume {
+                                                            consumer_id: consumer.id(),
+                                                            kind: consumer.kind(),
+                                                            rtp_parameters: consumer
+                                                                .rtp_parameters()
+                                                                .clone(),
+                                                        },
+                                                        transaction_uuid: uuid.clone(),
+                                                    });
+                                                }
+                                                false
+                                            } else {
+                                                true
+                                            }
+                                        }
+                                        WsRequestKind::FetchClients {} => {
+                                            if self.connected {
+                                                let router_clients =
+                                                    self.router.clients().read().await.clone();
 
-                                        false
-                                    } else {
-                                        self.send(WsResponse {
-                                            kind: WsResponseKind::Message {
-                                                content: "Your message must be between 1 and 255 characters long!".to_string(),
-                                                author_uuid: "SYSTEM".to_string(),
-                                                author_name: "Lagoon".to_string(),
-                                                author_avatar: "/assets/default_profile_picture.png".to_string(),
-                                                author_is_admin: true
-                                            },
-                                            transaction_uuid: uuid.clone(),
-                                        });
-                                        false
+                                                let mut clients: Vec<ClientState> = vec![];
+                                                for client in router_clients.values() {
+                                                    if client.uuid().clone() != self.uuid().clone() {
+                                                        clients
+                                                            .push(ClientState::from_client(&client).await);
+                                                    }
+                                                }
+
+                                                if self.router.has_screen_share().load(Ordering::Relaxed) {
+                                                    let clients =
+                                                        self.router().clients().read().await.clone();
+                                                    let client_sc = clients
+                                                        .get(
+                                                            &self
+                                                                .router
+                                                                .client_uuid_screen_share()
+                                                                .read()
+                                                                .await
+                                                                .clone(),
+                                                        )
+                                                        .unwrap();
+
+                                                    let producer = client_sc
+                                                        .producer_screen_share()
+                                                        .read()
+                                                        .await
+                                                        .clone();
+                                                    if let Some(producer) = producer {
+                                                        self.send(WsResponse {
+                                                            kind: WsResponseKind::ScreenShare {
+                                                                status: ScreenShareState::START,
+                                                                uuid: Some(
+                                                                    self.router
+                                                                        .screen_share_uuid()
+                                                                        .read()
+                                                                        .await
+                                                                        .clone(),
+                                                                ),
+                                                                producer_id: Some(producer.id()),
+                                                                client_uuid: client_sc.uuid().clone(),
+                                                            },
+                                                            transaction_uuid: Uuid::new_v4().to_string(),
+                                                        });
+                                                    }
+                                                }
+
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::FetchClients { clients },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                            }
+
+                                            false
+                                        }
+                                        WsRequestKind::SyncClientState {
+                                            is_muted,
+                                            is_deafened,
+                                        } => {
+                                            self.is_muted.store(is_muted, Ordering::Relaxed);
+                                            if let Some(producer) = self.producer.read().await.clone() {
+                                                if is_muted || self.is_force_muted.load(Ordering::Relaxed) {
+                                                    let _ = producer.pause().await;
+                                                } else {
+                                                    let _ = producer.resume().await;
+                                                }
+                                            }
+                                            self.is_deafened.store(is_deafened, Ordering::Relaxed);
+                                            for c in self.consumers.read().await.values() {
+                                                if is_deafened
+                                                    || self.is_force_deafened.load(Ordering::Relaxed)
+                                                {
+                                                    let _ = c.pause().await;
+                                                } else {
+                                                    let _ = c.resume().await;
+                                                }
+                                            }
+                                            let router_clients = self.router.clients().read().await.clone();
+                                            for c in router_clients.values() {
+                                                c.send(WsResponse {
+                                                    kind: WsResponseKind::SyncClientState {
+                                                        client: ClientState::from_client(&self).await,
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                            }
+                                            false
+                                        }
+                                        WsRequestKind::ScreenShare { status } => {
+                                            if self.connected {
+                                                match status {
+                                                    ScreenShareState::START => {
+                                                        if !self
+                                                            .router
+                                                            .has_screen_share()
+                                                            .load(Ordering::Relaxed)
+                                                            && self
+                                                                .router
+                                                                .client_uuid_screen_share()
+                                                                .read()
+                                                                .await
+                                                                .clone()
+                                                                .len()
+                                                                == 0
+                                                            || *self.session.clone().unwrap().is_admin()
+                                                        {
+                                                            if self
+                                                                .router
+                                                                .has_screen_share()
+                                                                .load(Ordering::Relaxed)
+                                                            {
+                                                                self.router.close_screen_share().await;
+                                                            }
+                                                            *self
+                                                                .router
+                                                                .client_uuid_screen_share()
+                                                                .write()
+                                                                .await = self.uuid.clone();
+                                                            let screen_share_uuid =
+                                                                Uuid::new_v4().to_string();
+                                                            *self
+                                                                .router
+                                                                .screen_share_uuid()
+                                                                .write()
+                                                                .await = screen_share_uuid.clone();
+                                                            self.send(WsResponse {
+                                                                kind: WsResponseKind::ScreenShare {
+                                                                    status: ScreenShareState::ACCEPT,
+                                                                    producer_id: None,
+                                                                    client_uuid: self.uuid.clone(),
+                                                                    uuid: Some(screen_share_uuid),
+                                                                },
+                                                                transaction_uuid: uuid.clone(),
+                                                            });
+                                                        } else {
+                                                            self.send(WsResponse {
+                                                                kind: WsResponseKind::ScreenShare {
+                                                                    status: ScreenShareState::REJECT,
+                                                                    producer_id: None,
+                                                                    client_uuid: self.uuid.clone(),
+                                                                    uuid: None,
+                                                                },
+                                                                transaction_uuid: uuid.clone(),
+                                                            });
+                                                        }
+                                                    }
+                                                    ScreenShareState::STOP => {
+                                                        self.close_screen_share().await;
+                                                        self.send(WsResponse {
+                                                            kind: WsResponseKind::ScreenShare {
+                                                                status: ScreenShareState::ACCEPT,
+                                                                producer_id: None,
+                                                                client_uuid: self.uuid.clone(),
+                                                                uuid: None,
+                                                            },
+                                                            transaction_uuid: uuid.clone(),
+                                                        });
+                                                    }
+                                                    _ => {
+                                                        self.send(WsResponse {
+                                                            kind: WsResponseKind::ScreenShare {
+                                                                status: ScreenShareState::REJECT,
+                                                                producer_id: None,
+                                                                client_uuid: self.uuid.clone(),
+                                                                uuid: None,
+                                                            },
+                                                            transaction_uuid: uuid.clone(),
+                                                        });
+                                                    }
+                                                };
+                                                false
+                                            } else {
+                                                true
+                                            }
+                                        }
+                                        WsRequestKind::Message { content } => {
+                                            if content.len() < 255 && content.len() > 0 {
+                                                if self.connected {
+                                                    let session = self.session.clone().unwrap();
+                                                    let cancel = self
+                                                        .pm
+                                                        .on_message(
+                                                            content.clone(),
+                                                            self.uuid.clone(),
+                                                            session.display_name().clone(),
+                                                            session.avatar().clone(),
+                                                            session.is_admin().clone(),
+                                                        )
+                                                        .await;
+
+                                                    if !cancel {
+                                                        let clients =
+                                                            self.router.clients().read().await.clone();
+
+                                                        for c in clients.values() {
+                                                            c.send(WsResponse {
+                                                                kind: WsResponseKind::Message {
+                                                                    content: content.clone(),
+                                                                    author_uuid: self.uuid.clone(),
+                                                                    author_name: session
+                                                                        .display_name()
+                                                                        .clone(),
+                                                                    author_avatar: session.avatar().clone(),
+                                                                    author_is_admin: *session.is_admin(),
+                                                                },
+                                                                transaction_uuid: uuid.clone(),
+                                                            });
+                                                        }
+                                                    }
+                                                }
+
+                                                false
+                                            } else {
+                                                self.send(WsResponse {
+                                                    kind: WsResponseKind::Message {
+                                                        content: "Your message must be between 1 and 255 characters long!".to_string(),
+                                                        author_uuid: "SYSTEM".to_string(),
+                                                        author_name: "Lagoon".to_string(),
+                                                        author_avatar: "/assets/default_profile_picture.png".to_string(),
+                                                        author_is_admin: true
+                                                    },
+                                                    transaction_uuid: uuid.clone(),
+                                                });
+                                                false
+                                            }
+                                        }
+                                    };
+
+                                    // End of match ===========================================
+
+                                    if breakable {
+                                        break;
                                     }
                                 }
-                            };
-
-                            // End of match ===========================================
-
-                            if breakable {
+                            } else {
                                 break;
                             }
                         }
-                    } else {
-                        break;
-                    }
+                        Err(_) => break,
+                    };
                 }
-                Err(_) => break,
-            };
+            }
         }
 
         if self.connected {
@@ -723,9 +737,7 @@ impl Client {
 impl UserData for Client {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         // Session (Cannot change)
-        fields.add_field_method_get("uuid", |_, this| {
-            Ok(this.uuid.clone())
-        });
+        fields.add_field_method_get("uuid", |_, this| Ok(this.uuid.clone()));
         fields.add_field_method_get("id", |_, this| {
             Ok(this.session().as_ref().map(|s| s.id().clone()))
         });
@@ -768,6 +780,11 @@ impl UserData for Client {
                     transaction_uuid: Uuid::new_v4().to_string(),
                 });
             }
+            Ok(())
+        });
+        methods.add_method("disconnect", move |_, this, ()| {
+            this.disconnect();
+
             Ok(())
         });
     }
