@@ -18,7 +18,7 @@ function plugin.on_message(message)
         if count_table then
             count = count_table['value']
         end
-        router:send_message(message.author_name .. ", you've sent ".. count .. " message(s).")
+        router:get_clients()[message.author_uuid]:send_message(message.author_name .. ", you've sent ".. count .. " message(s).")
         return true
     end
 

@@ -14,6 +14,7 @@ function plugin.on_client_connect(client)
 end
 
 function plugin.on_message(message)
+    local client = router:get_clients()[message.author_uuid]
     if message.author_is_admin and string.sub(message.content, 0, 8) == '!accept ' then
         local user = router:get_clients()[string.sub(message.content, 9)]
         if user and user.is_force_muted then
@@ -21,7 +22,7 @@ function plugin.on_message(message)
             router:send_message(user.id .. " approved !")
             return true
         else
-            router:send_message("Client not found ! https://internal/plugins/AdminApproval/icon.gif")
+            client:send_message("Client not found ! https://internal/plugins/AdminApproval/icon.gif")
             return true
         end
     elseif message.author_is_admin and string.sub(message.content, 0, 8) == '!refuse ' then
@@ -31,7 +32,7 @@ function plugin.on_message(message)
             router:send_message(user.id .. " refused !")
             return true
         else
-            router:send_message("Client not found !")
+            client:send_message("Client not found !")
             return true
         end
     end
