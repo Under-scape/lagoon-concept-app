@@ -11,7 +11,7 @@ function sleep(seconds) end
 ---@field author_uuid string This value is unique to a single instance; if a client disconnects, this value will change the next time the client reconnects.
 ---@field author_name string
 ---@field author_avatar string
----@field author_is_admin string
+---@field author_is_admin boolean
 
 ---@class Client
 ---@field uuid string? This value is unique to a single instance; if a client disconnects, this value will change the next time the client reconnects.
