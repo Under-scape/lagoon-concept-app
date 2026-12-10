@@ -47,7 +47,7 @@
             <h4>Plugins enable</h4>
             <div class="div-container-plugins-overflow">
                 @for (plugin of api.room().plugins; track $index) {
-                <div class="div-plugin">
+                <div class="div-plugin" [id]="'plugin-'+plugin.name">
                     <div class="div-plugin-container-padding">
                         <div class="plugin-header">
                             <h5>{{plugin.name}}</h5>
