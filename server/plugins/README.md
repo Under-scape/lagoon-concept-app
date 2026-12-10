@@ -158,7 +158,7 @@ local plugin = {
 **How it works**
 
 1. The room API (`GET /api/room`) lists each plugin with its `client_script` (`null` if none).
-2. Once the WebSocket is open, the frontend `import()`s `/plugins/<name>/<client_script>` as an ES module, for every plugin that declares one.
+2. Once the WebSocket is open, the frontend `import()`s `/plugins/<name>/<client_script>?v=<version>` as an ES module, for every plugin that declares one. The `version` in the URL busts the browser and CDN caches: **bump the plugin `version` whenever its client script changes**, or clients may keep running the old script.
 3. The module must `export const Plugin`, an object with the contract below. The host injects `sendPluginEvent`, then calls `onEnable()`.
 4. From then on, [`client:send_plugin_event`](#plugin-events-backend--frontend) calls reach `onPluginEvent`, and `sendPluginEvent` reaches the Lua `on_plugin_event` hook ([frontend → backend](#plugin-events-frontend--backend)).
 

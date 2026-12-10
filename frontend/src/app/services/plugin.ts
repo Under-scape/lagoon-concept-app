@@ -12,7 +12,9 @@ export class PluginService {
     async init(ws: WebSocket) {
 
         await Promise.all(this.api.room().plugins.filter((p) => p.client_script).map(async (p) => {
-            const plugin: { Plugin: Plugin } = await import(/* @vite-ignore */ (isDevMode() ? 'http://localhost:3030' : '') + `/plugins/${p.name}/${p.client_script}`);
+            // The version in the URL is a cache buster: a new plugin version is never served from a stale cached module.
+            const url = (isDevMode() ? 'http://localhost:3030' : '') + `/plugins/${p.name}/${p.client_script}?v=${encodeURIComponent(p.version)}`;
+            const plugin: { Plugin: Plugin } = await import(/* @vite-ignore */ url);
             plugin.Plugin.sendPluginEvent = (content) => {
                 try {
                     let uuid = uuidv4()
