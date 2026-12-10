@@ -42,6 +42,31 @@ The global `router` lets you call `router:get_clients()` and `router:send_messag
 
 All available types are documented in [`types.lua`](./types.lua) (use it with a Lua language server for autocompletion).
 
+## Static assets
+
+Everything a plugin puts in its `static/` folder is served publicly by the API at:
+
+```
+/plugins/<name>/<file>
+```
+
+where `<name>` is the `name` field declared in `plugin.lua` (not the folder name). For example, a file at
+`plugins/MyPlugin/static/icon.gif` is reachable at `/plugins/MyPlugin/icon.gif`. This is how `display_avatar`
+is turned into a usable image URL automatically.
+
+### Using a plugin image inside a message
+
+To embed one of your plugin's static files as an inline image in a chat message (e.g. the `text` sent through
+`router:send_message(text)`), prefix the path with `https://internal` instead of the real server URL:
+
+```
+https://internal/plugins/MyPlugin/icon.gif
+```
+
+The frontend recognizes `https://internal/...` as pointing to this same server and renders it directly as an
+`<img>` (it strips the `https://internal` part and keeps the rest as a relative path). This avoids hardcoding
+the server's real domain/IP, which can differ between development and production.
+
 ## Disable a plugin
 
 Prefix the folder name with `$` to disable it:

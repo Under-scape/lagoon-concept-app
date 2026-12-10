@@ -42,6 +42,7 @@ export class ChatService {
             html += this.escape(text.slice(last, start));
             html += this.isImageUrl(url)
                 ? `<img  src="${this.apiService.api_url}/proxy?url=${encodeURIComponent(url)}"  alt="" class="chat-img">`
+                : this.isLocalUrl(url) ? `<img  src="${url.replace('https://internal', '')}"  alt="" class="chat-img">`
                 : `<a href="${this.escape(url)}" target="_blank" rel="noopener noreferrer">${this.escape(url)}</a>`;
             html += this.escape(trailing);
 
@@ -50,6 +51,15 @@ export class ChatService {
         html += this.escape(text.slice(last));
 
         return html.replace(/\r?\n/g, '<br>');
+    }
+
+    private isLocalUrl(raw: string): boolean {
+        try {
+            const u = new URL(raw);
+            return u.protocol === 'https' && u.hostname == 'internal';
+        } catch (error) {
+            return false;
+        }
     }
 
     private isImageUrl(raw: string): boolean {
