@@ -851,6 +851,37 @@ impl UserData for Client {
                 }
             },
         );
+        methods.add_async_method("send_message", async move |lua, this, message: String| {
+            if this.is_connected.load(Ordering::Relaxed) {
+                let table = lua.named_registry_value::<Table>("plugin")?;
+                let plugin_name = table.get::<String>("name")?;
+                this.send(WsResponse {
+                    kind: WsResponseKind::Message {
+                        content: message.clone(),
+                        author_uuid: plugin_name.clone(),
+                        author_name: table.get("display_name").unwrap_or(plugin_name.clone()),
+                        author_avatar: table.get("display_avatar").map_or(
+                            "/assets/default_profile_picture.png".to_string(),
+                            |v: String| {
+                                let base = if cfg!(debug_assertions) {
+                                    "http://localhost:3030"
+                                } else {
+                                    ""
+                                };
+                                format!("{base}/plugins/{plugin_name}/{v}")
+                            },
+                        ),
+                        author_is_admin: true,
+                    },
+                    transaction_uuid: Uuid::new_v4().to_string(),
+                });
+                Ok(())
+            } else {
+                Err(mlua::Error::runtime(
+                    "You cannot perform an action on a disconnected client!",
+                ))
+            }
+        });
         methods.add_method("disconnect", move |_, this, ()| {
             this.disconnect();
             Ok(())

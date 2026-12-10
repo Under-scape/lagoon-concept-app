@@ -32,6 +32,8 @@ function Client:set_force_muted(value) end
 function Client:set_force_deafened(value) end
 ---@param value any JSON-compatible value, delivered to this client's frontend as a `plugin_event`
 function Client:send_plugin_event(value) end
+---@param message string
+function Client:send_message(message) end
 function Client:disconnect() end
 
 
