@@ -13,9 +13,7 @@ pub struct PluginManager {
 
 impl PluginManager {
     pub fn new(router: LagoonRouter) -> Self {
-        let mut store = Store::new();
-        store.load();
-        
+        let store = Store::new();
         let mut plugins = Vec::new();
         let plugins_folder = fs::read_dir("plugins/");
 
@@ -29,7 +27,7 @@ impl PluginManager {
                             continue;
                         }
                         if !dir.starts_with("$") {
-                            match Plugin::new(dir, router.clone()) {
+                            match Plugin::new(dir, router.clone(), store.clone()) {
                                 Ok(plugin) => {
                                     plugins.push(plugin);
                                 }

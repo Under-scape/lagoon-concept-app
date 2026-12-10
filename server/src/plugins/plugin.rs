@@ -4,9 +4,7 @@ use getset::Getters;
 use mlua::{Function, Lua, Result, Table};
 
 use crate::{
-    mediasoup::router::LagoonRouter,
-    plugins::api::store_lua_function,
-    utils::logger::{log_error, log_info},
+    mediasoup::router::LagoonRouter, plugins::{api::store_lua_function, store::Store}, utils::logger::{log_error, log_info},
 };
 
 #[derive(Debug, Getters)]
@@ -18,11 +16,11 @@ pub struct Plugin {
     lua: Lua,
     meta: Table,
     folder: String,
-    router: LagoonRouter,
+    router: LagoonRouter
 }
 
 impl Plugin {
-    pub fn new(folder: String, router: LagoonRouter) -> Result<Self> {
+    pub fn new(folder: String, router: LagoonRouter, store: Store) -> Result<Self> {
         let lua = Lua::new();
         let meta: Table = lua
             .load(Path::new(&format!("plugins/{folder}/plugin.lua")))
@@ -42,6 +40,7 @@ impl Plugin {
         })?;
 
         lua.globals().set("router", router.clone())?;
+        lua.globals().set("store", store)?;
         store_lua_function(&lua, name.clone())?;
         let on_enable: Result<Function> = meta.get("on_enable");
         if let Ok(on_enable) = on_enable {
