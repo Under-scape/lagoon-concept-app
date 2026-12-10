@@ -36,6 +36,8 @@ impl Plugin {
     pub fn new(folder: String, router: LagoonRouter) -> Result<Self> {
         let lua = Lua::new();
         lua.set_memory_limit(MAX_PLUGIN_MEMORY)?;
+        lua.globals().set("router", router.clone())?;
+        store_lua_function(&lua, folder.clone())?;
 
         let meta: Table = lua
             .load(Path::new(&format!("plugins/{folder}/plugin.lua")))
@@ -63,9 +65,7 @@ impl Plugin {
             mlua::Error::runtime(format!("Plugin '{folder}' must contain a author!"))
         })?;
 
-        lua.globals().set("router", router.clone())?;
         lua.globals().set("store", store)?;
-        store_lua_function(&lua, name.clone())?;
         meta.set("folder", folder.clone())?;
         lua.set_named_registry_value("plugin", meta.clone())?;
 

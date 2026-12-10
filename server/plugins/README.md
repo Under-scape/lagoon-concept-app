@@ -127,7 +127,7 @@ Methods (they raise a Lua error if the client is already disconnected):
 
 ## Globals and API
 
-Each plugin gets these globals:
+Each plugin gets these globals. `router`, `print`, `sleep` and `spawn` are available while `plugin.lua` is loading (so `spawn = spawn` in a top-level table works); `store` is only available from `on_enable` on.
 
 | Global | Description |
 | --- | --- |
