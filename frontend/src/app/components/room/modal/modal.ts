@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { ModalService } from '../../../services/modal';
 import { ModalInput, ModalInputEvent } from '../../../../type';
+import { MarkdownComponent } from 'ngx-markdown';
 
 @Component({
-    imports: [],
+    imports: [MarkdownComponent],
     selector: 'component-modal',
     styleUrl: './modal.scss',
     templateUrl: './modal.html',

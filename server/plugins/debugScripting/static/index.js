@@ -4,7 +4,7 @@ export const Plugin = {
     onEnable() {
         console.log('DebugScripting Enable !');
 
-        this.sendModal("Bienvenue", {});
+        this.sendModal("Bienvenue", {compo: [{type: 'text', content: '**Hello** *How Are You ?* __test__'}]});
     },
     onPluginEvent(content) {
         console.log(`DebugScripting : ${JSON.stringify(content)}`);

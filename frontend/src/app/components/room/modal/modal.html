@@ -15,7 +15,7 @@
             @for (item of modalService.modal()?.compo; track $index) {
                 <!-- Image, Checkbox, Slider -->
                 @if (item.type == 'text') {
-                    <p>{{item.content}}</p>
+                    <p><markdown [data]="item.content"></markdown></p>
                 } @else if (item.type == 'button') {
                     <button (click)="item.on_click && item.on_click($event)">{{item.title}}</button>
                 } @else if (item.type == 'input') {

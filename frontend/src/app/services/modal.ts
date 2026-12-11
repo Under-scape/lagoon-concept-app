@@ -1,5 +1,5 @@
 import { Service, signal } from "@angular/core";
-import { Modal, ModalButton, ModalButtonSection, ModalInput } from "../../type";
+import { Modal } from "../../type";
 
 @Service()
 export class ModalService {
@@ -7,6 +7,7 @@ export class ModalService {
     public modal = signal<Modal | null>(null);
 
     sendModal(title: string, modal: Modal) {
+
         this.modal.set(modal);
         this.title.set(title);
     }
