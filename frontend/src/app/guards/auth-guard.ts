@@ -11,7 +11,8 @@ export const AuthGuard: CanActivateFn = async (route, state) => {
     const jwt = cookies.get('jwt');
 
     if (jwt == '') {
-        return router.navigateByUrl('/login');
+        window.location.href = '/login';
+        return false;
     }
 
     try {
@@ -22,6 +23,7 @@ export const AuthGuard: CanActivateFn = async (route, state) => {
         api.room.set(room.data);
         return true;
     } catch (error) {
-        return router.navigateByUrl('/login');
+        window.location.href = '/login';
+        return false;
     }
 };
