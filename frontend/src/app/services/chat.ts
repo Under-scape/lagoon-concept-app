@@ -1,5 +1,6 @@
 import { inject, isDevMode, Service, signal } from "@angular/core";
 import { Api } from "./api";
+import { AudioService } from "./audio";
 
 type Message = {
     content: string;
@@ -14,6 +15,7 @@ export class ChatService {
     private readonly urlRegex = /https:\/\/[^\s<>"']+/gi;
     private readonly imageExt = /\.(jpe?g|png|gif|webp|avif|bmp)$/i;
     private apiService = inject(Api);
+    private audioService = inject(AudioService);
 
     public messages = signal<Message[]>([]);
 
@@ -26,6 +28,7 @@ export class ChatService {
         const div = document.querySelector(".div-flex-messages-scroll") as HTMLDivElement | undefined;
         if (div) {
             setTimeout(() => div.scrollTo({ top: div.scrollHeight, behavior: 'smooth' }), 100);
+            this.audioService.playSoundHz(400, 0.1);
         }
     }
 
