@@ -1,9 +1,11 @@
-<div class="menu">
+
+
+<div class="div-container-connect">
     <h1>
         {{api.room().name}}
     </h1>
-    <button (click)="connect()">
-        Connect to room
+    <button (click)="connect()" [disabled]="api.room().max_connected == api.room().clients.length">
+        Connect to room meow
     </button>
     <div class="div-container-users">
         @for (u of [...api.room().clients]; track $index) {

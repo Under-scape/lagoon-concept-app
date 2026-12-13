@@ -72,18 +72,34 @@ export class EventService {
         <path d="M1 11H21M11 1V21M19 15L15 11L19 7M3 7L7 11L3 15M15 3L11 7L7 3M7 19L11 15L15 19"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#F3F4FF" />
     </svg>`;
+    private static ROUND_SVG = `
+        <svg
+    width="5"
+    height="5"
+    viewBox="0 0 5 5"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    >
+    <path
+        d="M5 2.5C5 3.88071 3.88071 5 2.5 5C1.11929 5 0 3.88071 0 2.5C0 1.11929 1.11929 0 2.5 0C3.88071 0 5 1.11929 5 2.5Z"
+        fill="white"
+    />
+    </svg>
+    `
     private flakeImage = new Image();
-
-    private createFlake(randomY = true) {
+    private roundImage = new Image();
+    
+    private createFlake(type: 'round' | 'flake', randomY = true) {
         return {
+            type,
             x: Math.random() * this.windowWidth(),
             y: randomY ? Math.random() * this.windowHeight() : -10,
-            radius: Math.random() * 3.5 + 1,
+            radius: type == 'flake' ? Math.random() * 3.5 + 1 : Math.random() * 1.5 + 1,
             speedY: Math.random() * 1.5 + 0.6,
             drift: Math.random() * 0.8 - 0.4,
             angle: Math.random() * Math.PI * 2,
             swing: Math.random() * 0.02 + 0.005,
-            opacity: Math.random() * 0.6 + 0.4
+            opacity : type == 'flake' ? Math.random() * 0.6 + 0.4 : Math.random() * 0.4 + 0.0,
         };
     }
 
@@ -92,13 +108,13 @@ export class EventService {
         if (this.windowWidth() < 1000) {
             this.flakeCount = 60;
         }
-
         this.flakeImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EventService.FLAKE_SVG)}`;
+        this.roundImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EventService.ROUND_SVG)}`;
         for (let i = 0; i < this.flakeCount; i++) {
-            this.flakes.push(this.createFlake(true));
+            this.flakes.push(this.createFlake(Math.floor(Math.random() * 2) + 1 == 1 ? 'round' : 'flake', true));
         }
 
-        this.updateFlakeEvent();   
+        this.updateFlakeEvent();
     }
 
     updateFlakeEvent() {
@@ -118,7 +134,7 @@ export class EventService {
                 f.x += Math.sin(f.angle) * 0.6 + f.drift;
 
                 if (f.y > this.windowHeight() + f.radius) {
-                    this.flakes[i] = this.createFlake(false);
+                    this.flakes[i] = this.createFlake(Math.floor(Math.random() * 2) + 1 == 1 ? 'round' : 'flake', false);
                 }
 
                 if (f.x > this.windowWidth() + f.radius) {
@@ -132,7 +148,7 @@ export class EventService {
                 ctx.globalAlpha = f.opacity;
                 ctx.translate(f.x, f.y);
                 ctx.rotate(f.angle);
-                ctx.drawImage(this.flakeImage, -size / 2, -size / 2, size, size);
+                ctx.drawImage(f.type == 'flake' ? this.flakeImage : this.roundImage, -size / 2, -size / 2, size, size);
                 ctx.restore();
             }
         }

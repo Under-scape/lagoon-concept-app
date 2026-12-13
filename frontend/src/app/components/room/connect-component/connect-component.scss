@@ -1,14 +1,24 @@
 @use "variables" as *;
 @use "functions" as *;
 
-.menu {
-    @include full-screen();
-    @include flex-center($direction: column);
-    gap: 20px;
-
-    h1 {
+.div-container-connect {
+    @include absolute-center;
+    width: 90svw;
+    height: 100svh;
+    max-width: 800px;
+    max-height: 600px;
+    border-radius: 7.5px;
+    padding: 7.5px;
+    background: var(--color-container);
+    border: 1px solid var(--color-stroke);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+        align-items: center;
+    gap: 4.5px;
+        h1 {
         color: var(--color-text);
-        font-family: $font-main;
+            font-family: $font-main;
     }
 
     button {
@@ -18,8 +28,9 @@
     }
 
     .div-container-users {
-        @include flex-center($wrap: center);
+        @include flex-center($wrap: wrap);
         gap: 1.875rem;
+        width: 100%;
 
         .div-user {
             @include flex-center($direction: column);
@@ -34,8 +45,8 @@
             }
 
             .div-profile-picture {
-                width: 7.75rem;
-                height: 7.75rem;
+                width: calc(7.75rem /2);
+                height:  calc(7.75rem /2);
                 aspect-ratio: 1/1;
                 border-radius: 4.188rem;
                 background-position: center !important;
@@ -93,3 +104,5 @@
         }
     }
 }
+
+

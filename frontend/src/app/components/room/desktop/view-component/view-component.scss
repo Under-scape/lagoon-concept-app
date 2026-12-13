@@ -611,7 +611,7 @@
         position: relative;
         align-self: stretch;
         overflow: hidden;
-
+        padding : calc(0.125rem * 4)  calc(0.125rem * 2) ;
         container-type: size;
 
         .screen-div-share {
@@ -626,7 +626,7 @@
             cursor: pointer;
 
             box-shadow: 0 0 0 0.125rem var(--color-stroke);
-
+            
             background-color: var(--color-stroke);
 
             &:hover {
@@ -653,7 +653,7 @@
         align-self: stretch;
         overflow: hidden;
         overflow-y: auto;
-        flex: 1 0 0;
+        
         
         &::-webkit-scrollbar {
             width: 3px;
@@ -962,17 +962,22 @@
 .div-container-users.scroll {
     align-items: flex-start!important;
     align-content: flex-start!important;
+    flex: 1 0 0;
+    
+    .div-user {
+        .div-profile-picture {
+                width: calc(7.75rem * 0.5)!important;
+                height: calc(7.75rem * 0.5)!important;
+        }
+    }
+}
+
+.div-container-users {
     &::after, &::before {
             content: "";
             display: block;
             flex: 0 0 1;
             height: 50px;
             width: 100%;
-    }
-    .div-user {
-        .div-profile-picture {
-                width: calc(7.75rem * 0.5)!important;
-                height: calc(7.75rem * 0.5)!important;
-        }
     }
 }
