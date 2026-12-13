@@ -958,16 +958,20 @@
     }
 }
 
-@media screen and (max-width: 1624px) {
-        .div-container-users {
-            align-items: flex-start!important;
-            align-content: flex-start!important;
-            &::after, &::before {
-                    content: "";
-                    display: block;
-                    flex: 0 0 1;
-                    height: 50px;
-                    width: 100%;
-            }
+.div-container-users.scroll {
+    align-items: flex-start!important;
+    align-content: flex-start!important;
+    &::after, &::before {
+            content: "";
+            display: block;
+            flex: 0 0 1;
+            height: 50px;
+            width: 100%;
+    }
+    .div-user {
+        .div-profile-picture {
+                width: calc(7.75rem * 0.5)!important;
+                height: calc(7.75rem * 0.5)!important;
         }
+    }
 }

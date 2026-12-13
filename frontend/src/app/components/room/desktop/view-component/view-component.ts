@@ -5,10 +5,11 @@ import { EventService } from '../../../../services/event';
 import { Api } from '../../../../services/api';
 import { ChatService } from '../../../../services/chat';
 import { ModalService } from '../../../../services/modal';
+import { ScrollOnOverflow } from '../../../../directives/scroll-on-overflow';
 import { ModalButton, ModalButtonSection, ModalInput } from '../../../../../type';
 
 @Component({
-    imports: [],
+    imports: [ScrollOnOverflow],
     selector: 'desktop-view-component',
     styleUrl: './view-component.scss',
     templateUrl: './view-component.html',

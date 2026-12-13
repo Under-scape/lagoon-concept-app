@@ -5,9 +5,10 @@ import { EventService } from '../../../../services/event';
 import { ChatService } from '../../../../services/chat';
 import { Api } from '../../../../services/api';
 import { ModalService } from '../../../../services/modal';
+import { ScrollOnOverflow } from '../../../../directives/scroll-on-overflow';
 
 @Component({
-    imports: [],
+    imports: [ScrollOnOverflow],
     selector: 'mobile-view-component',
     styleUrl: './view-component.scss',
     templateUrl: './view-component.html',
