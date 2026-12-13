@@ -964,9 +964,10 @@
             align-content: flex-start!important;
             &::after, &::before {
                     content: "";
-    display: block;
-    flex: 0 0 16px;
-    width: 100%;
+                    display: block;
+                    flex: 0 0 1;
+                    height: 50px;
+                    width: 100%;
             }
         }
 }
