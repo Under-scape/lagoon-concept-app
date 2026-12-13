@@ -1,7 +1,7 @@
 ---@type Plugin
 local plugin = {
     name = "debugScripting",
-    version = "0.0.1",
+    version = "0.0.2",
     author = "TheDreWen",
     client_script = "index.js"
 }

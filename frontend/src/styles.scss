@@ -25,14 +25,14 @@
 
 :root {
     --color-background: #030E1C;
-    --color-container: rgba(255,255,255,0.05);
+    --color-container: rgba(255, 255, 255, 0.05);
     --color-green: #228E54;
     --color-red: #DB3333;
     --color-stroke: #1C2632;
     --color-text: #F3F8FF;
     --color-yellow: #FFD901;
     --color-main: #F4911D;
-    --color-hover : rgba(255,255,255,0.1);
+    --color-hover: rgba(255, 255, 255, 0.1);
 }
 
 *::selection {
@@ -50,7 +50,9 @@ body {
 }
 
 
-input[type="text"], input[type="password"], input[type="email"] {
+input[type="text"],
+input[type="password"],
+input[type="email"] {
     display: flex;
     padding: 7.5px;
     align-items: center;
@@ -88,7 +90,7 @@ button {
     align-self: stretch;
     border-radius: 7.5px;
     background: var(--color-container);
-   
+
     border: none;
     outline: none;
 
@@ -108,9 +110,13 @@ button {
 
     &:disabled {
         opacity: 1;
-        svg , p, #text{
+
+        svg,
+        p,
+        #text {
             opacity: .5;
         }
+
         cursor: not-allowed;
     }
 }
@@ -118,5 +124,173 @@ button {
 
 // truc pour l'img 
 .chat-img {
-    display: block;width: 100%;object-fit: contain;border: 1px solid var(--color-stroke);border-radius: 8px;
+    display: block;
+    width: 100%;
+    object-fit: contain;
+    border: 1px solid var(--color-stroke);
+    border-radius: 8px;
+}
+
+// truc  markdown
+
+markdown {
+    display: flex;
+    flex-direction: column;
+    gap: 7.5px;
+
+    h1 {
+        font-weight: 400;
+        color: var(--color-text);
+    }
+
+    h2 {
+        font-weight: 300;
+        color: var(--color-text);
+    }
+
+    h3 {
+        font-weight: 250;
+        color: var(--color-text);
+    }
+
+    h4,
+    h5,
+    h6 {
+        font-weight: 225;
+        color: var(--color-text);
+    }
+
+    p {
+        
+        position: relative;
+        color: var(--color-text);
+        font-size: 14px;
+        font-weight: 250;
+        width: 100%;
+        
+
+        strong {
+            font-weight: 450;
+        }
+
+        del {
+            text-decoration: line-through;
+        }
+
+        u {
+            text-decoration: underline;
+        }
+
+        mark {
+            background: var(--color-main);
+        }
+    }
+
+    ul, ol{
+        margin-left: 15px;
+        color: var(--color-text);
+        li {
+            padding-top: 3px;
+        }
+    }
+    ul {
+        li {            
+            &::marker {
+                content: '- ';
+            }
+            padding-top: 3px;
+        }
+    }
+    Blockquote {
+        background-color: var(--color-container);
+        padding: 7.5px;
+        border-radius: 7.5px;
+    }
+    a {
+        color: var(--color-main);
+        text-decoration: underline;
+        
+        &:hover {
+            text-decoration: none;
+        }
+    }
+    img {
+        position: relative;
+        transform: translateX(-50%);
+        left: 50%;
+        border-radius: 7.5px;
+        
+        max-width: 100%;
+    }
+    code {
+        display: block;
+        width: 100%;
+        background-color: var(--color-background);
+        border: 1px solid var(--color-container);
+        padding: 7.5px;
+        border-radius: 7.5px;
+    }
+    details {
+        display: block;
+        width: 100%;
+        background-color: var(--color-container);
+        border: 1px solid var(--color-container);
+        
+        border-radius: 7.5px;
+        cursor: pointer;
+        
+        &:hover {
+            background-color: var(--color-hover);
+        }
+        summary {
+            &::marker {
+                content: '';
+            }
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+        summary, p {
+            padding: 7.5px;
+            
+        }
+
+    }
+    table {
+        display: block;
+        
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        overflow-x: auto;
+    }
+
+    th, td {
+        border: 1px solid var(--color-stroke);
+        padding: 10px;
+        text-align: left;
+        white-space: nowrap;
+    }
+    td:nth-child(even),
+    th:nth-child(even) {
+        background-color: var(--color-container);
+    }
+
+    thead,
+    tbody tr:nth-child(even) {
+        background-color: var(--color-container);
+    }
+
+    tbody tr:hover {
+        background-color: var(--color-hover);
+    }
+
+    td:hover,
+    th:hover {
+        background-color: var(--color-hover);
+    }
+    hr {
+        margin: 15px 0px;
+        border: 1px solid var(--color-stroke);
+    }
 }

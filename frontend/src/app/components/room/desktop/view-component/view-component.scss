@@ -650,6 +650,24 @@
         align-content: center;
         gap: 30px;
         align-self: stretch;
+        overflow: hidden;
+        overflow-y: auto;
+        flex: 1 0 0;
+        
+        &::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        &::-webkit-scrollbar-track {
+            background: var(--color-background);
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background: var(--color-hover);
+        }
+
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-hover) var(--color-background);
 
         @keyframes spawn_user {
             0% {
@@ -938,4 +956,17 @@
             }
         }
     }
+}
+
+@media screen and (max-width: 1624px) {
+        .div-container-users {
+            align-items: flex-start!important;
+            align-content: flex-start!important;
+            &::after, &::before {
+                    content: "";
+    display: block;
+    flex: 0 0 16px;
+    width: 100%;
+            }
+        }
 }

@@ -1,10 +1,12 @@
 /** @type {import('../../type').Plugin} */
 export const Plugin = {
-    identifier: "debugScripting",
-    onEnable() {
-        console.log('DebugScripting Enable !');
+  identifier: "debugScripting",
+  onEnable() {
+    console.log('DebugScripting Enable !');
 
-        this.sendModal("Welcome", {compo: [{type: 'text', content: `# Heading level 1
+    this.sendModal("Welcome", {
+      compo: [{
+        type: 'text', content: `# Heading level 1
 
 ## Heading level 2
 
@@ -79,11 +81,20 @@ npm install example-package
 
 ## Table
 
-| Name      | Role        | Status   |
-|-----------|:-----------:|---------:|
-| Alice     | Developer   | Active   |
-| Bob       | Designer    | Away     |
-| Charlie   | Product     | Active   |
+### Statistiques du dépôt
+
+Fichiers suivis par Git : **116**. La part est calculée sur ce total.
+
+| Type          | Fichiers | Frontend | Backend | Racine | Part du dépôt |
+|---------------|---------:|---------:|--------:|-------:|--------------:|
+| **Total**     |      116 |       68 |      41 |      7 |          100% |
+| TypeScript    |       23 |       22 |       1 |      0 |         19,8% |
+| Rust          |       23 |        0 |      23 |      0 |         19,8% |
+| SCSS          |       10 |       10 |       0 |      0 |          8,6% |
+| JSON          |       10 |        9 |       1 |      0 |          8,6% |
+| HTML          |        9 |        8 |       1 |      0 |          7,8% |
+| PNG           |        9 |        8 |       0 |      1 |          7,8% |
+| Lua           |        5 |        0 |       5 |      0 |          4,3% |
 
 ## Miscellaneous
 
@@ -96,9 +107,10 @@ Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed 
 
 Hidden content: lorem ipsum dolor sit amet.
 
-</details>`}]});
-    },
-    onPluginEvent(content) {
-        console.log(`DebugScripting : ${JSON.stringify(content)}`);
-    }
+</details>`}]
+    });
+  },
+  onPluginEvent(content) {
+    console.log(`DebugScripting : ${JSON.stringify(content)}`);
+  }
 };
